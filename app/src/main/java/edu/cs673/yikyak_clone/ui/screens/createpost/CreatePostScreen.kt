@@ -229,8 +229,10 @@ fun TimeScreen() {
     // State variables to hold selected date and time and to show/hide the pickers
     val showStartDateTimeSelector = remember { mutableStateOf(false) }
     val selectedStartDateTime = remember { mutableStateOf("Select Start Date & Time") }
+    val startDateTime = remember { mutableStateOf(null as String?) }
     val showEndDateTimeSelector = remember { mutableStateOf(false) }
     val selectedEndDateTime = remember { mutableStateOf("Select End Date & Time") }
+    val endDateTime = remember { mutableStateOf(null as String?) }
 
     // Display buttons to pick start and end times
     Column {
@@ -246,10 +248,10 @@ fun TimeScreen() {
     if (showStartDateTimeSelector.value) {
         DateTimeSelector(
             onDismiss = { showStartDateTimeSelector.value = false },
-            // TODO
-            onDateTimeSelected = { dateMillis, hour, minute ->
+            onDateTimeSelected = { timeStamp ->
                 showStartDateTimeSelector.value = false
-                selectedStartDateTime.value = "Start: ${formatDateTime(dateMillis, hour, minute)}"
+                startDateTime.value = timeStamp
+                selectedStartDateTime.value = "Start: ${timestampToText(startDateTime.value)}"
             }
         )
     }
@@ -258,10 +260,10 @@ fun TimeScreen() {
     if (showEndDateTimeSelector.value) {
         DateTimeSelector(
             onDismiss = { showEndDateTimeSelector.value = false },
-            // TODO
-            onDateTimeSelected = { dateMillis, hour, minute ->
+            onDateTimeSelected = { timeStamp ->
                 showEndDateTimeSelector.value = false
-                selectedEndDateTime.value = "End: ${formatDateTime(dateMillis, hour, minute)}"
+                endDateTime.value = timeStamp
+                selectedEndDateTime.value = "End: ${timestampToText(endDateTime.value)}"
             }
         )
     }
@@ -272,7 +274,7 @@ fun TimeScreen() {
 @Composable
 fun DateTimeSelector(
     onDismiss: () -> Unit,
-    onDateTimeSelected: (Long, Int, Int) -> Unit
+    onDateTimeSelected: (String) -> Unit
 ) {
     // Get the current time for the time picker
     val currentTime = Calendar.getInstance()
@@ -323,10 +325,12 @@ fun DateTimeSelector(
             confirmButton = {
                 TextButton(onClick = {
                     showTimePicker.value = false
-                    // If date is not null, assign date as millis (in midnight UTC)
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        // Return selected date and time
-                        onDateTimeSelected(millis, timePickerState.hour, timePickerState.minute)
+                    // If date is not null, assign date as dateMillis (in midnight UTC)
+                    datePickerState.selectedDateMillis?.let { dateMillis ->
+                        // Return selected date and time after combining them
+                        onDateTimeSelected(
+                            combineDateTime(dateMillis, timePickerState.hour, timePickerState.minute)
+                        )
                     }
                 }) { Text("Select Time") }
             },
@@ -337,25 +341,61 @@ fun DateTimeSelector(
     }
 }
 
-// Function to format date and time to an output text
-fun formatDateTime(dateMillis: Long, hour: Int, minute: Int): String {
-    // Create a calendar instance in UTC time zone
-    val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-        // Set the time to the specified date and time
+// Combine UTC dateMillis with local hour/minute to Supabase timestamptz string
+fun combineDateTime(dateMillis: Long, hour: Int, minute: Int): String {
+    // Get a calendar instance in UTC time zone
+    val utcCalendar = Calendar.getInstance(
+        TimeZone.getTimeZone("UTC")
+    // Apply the extracted date
+    ).apply {
         timeInMillis = dateMillis
-        set(Calendar.HOUR_OF_DAY, hour)
-        set(Calendar.MINUTE, minute)
     }
 
-    // Format the date and time according to the pattern and locale language
+    // Convert utcCalendar to users' time zone and combines it with hour & minute
+    val localCalendar = Calendar.getInstance().apply {
+        set(Calendar.YEAR, utcCalendar.get(Calendar.YEAR))
+        set(Calendar.MONTH, utcCalendar.get(Calendar.MONTH))
+        set(Calendar.DAY_OF_MONTH, utcCalendar.get(Calendar.DAY_OF_MONTH))
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+
+    // Create a Supabase timestamptz, UTC string formatter
     val formatter = SimpleDateFormat(
-        "MMM dd, yyyy 'at' h:mm a",
-        Locale.getDefault()
-    // Set the time zone to UTC
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        Locale.US
     ).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
     // Return the formatted date and time
-    return formatter.format(calendar.time)
+    return formatter.format(localCalendar.time)
+}
+
+// Converts a Supabase timestamptz string to a human-readable string
+fun timestampToText(supabaseTimestamp: String?): String {
+    // If timestamp is null, return empty string
+    if (supabaseTimestamp.isNullOrBlank()) return ""
+
+    // Create a Supabase timestamptz, UTC string formatter
+    val timestampToUTC = SimpleDateFormat(
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        Locale.US
+    ).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+
+    // Create a UTC string to human-readable formatter
+    val formatter = SimpleDateFormat(
+        "MMM dd, yyyy 'at' h:mm a",
+        Locale.getDefault()
+    )
+
+    // Parse the Supabase timestamptz string to a date
+    val date = timestampToUTC.parse(supabaseTimestamp) ?: return ""
+
+    // Return the formatted date and time
+    return formatter.format(date)
 }
