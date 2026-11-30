@@ -20,6 +20,9 @@ data class CreatePostUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val postCreated: Boolean = false,
+    // Todo: values for event posting
+    //val eventStartDateTime:
+    //val eventStartDateTime:
 
 )
 
