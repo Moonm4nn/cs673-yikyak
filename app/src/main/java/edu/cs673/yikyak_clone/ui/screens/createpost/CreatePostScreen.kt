@@ -112,9 +112,18 @@ fun CreatePostScreen(
                                 viewModel.onUiAction(CreatePostUiAction.CreatePost())
                             }
                         },
-                            enabled = uiState.postContent.isNotBlank() &&
-                                    uiState.postContent.length <= MAX_POST_LENGTH &&
-                                    !uiState.isLoading,
+                            enabled =
+                                (postTypeSelectedOption.intValue == 0 &&
+                                        uiState.postContent.isNotBlank() &&
+                                        uiState.postContent.length <= MAX_POST_LENGTH &&
+                                        !uiState.isLoading)
+                                ||
+                                (postTypeSelectedOption.intValue == 1 &&
+                                        uiState.postContent.isNotBlank() &&
+                                        uiState.postContent.length <= MAX_POST_LENGTH &&
+                                        // TODO: Add conditional for new event (end time is after start time)
+                                        // uiState.[EventStartTime] < uiState.[EventEndTime] &&
+                                        !uiState.isLoading),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         if (uiState.isLoading) {
