@@ -68,10 +68,10 @@ fun CreatePostScreen(
     onBackClick: () -> Unit = {},
     onPostSuccess: () -> Unit = {}
 ) {
-    val repository = remember { SupabasePostRepository() }
+    val context = LocalContext.current
+    val repository = remember { SupabasePostRepository(appContext = context.applicationContext) }
     val viewModel = remember (channelId) { CreatePostViewModel(repository, channelId) }
     val uiState = viewModel.uiState
-    val context = LocalContext.current
     val postTypeExpanded = remember { mutableStateOf(false) }
     val postTypeOptions = listOf("Post", "Event")
     val postTypeSelectedOption = remember { mutableIntStateOf(0) }
