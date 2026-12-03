@@ -51,13 +51,19 @@ import edu.cs673.yikyak_clone.ui.screens.viewpost.ViewPostScreen
 import edu.cs673.yikyak_clone.ui.session.SessionBootViewModel
 import edu.cs673.yikyak_clone.ui.session.SessionState
 import edu.cs673.yikyak_clone.R
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+
+import edu.cs673.yikyak_clone.ui.screens.settings.SettingsViewModel
 
 /** Screens where the bottom navbar and + floating icon are expected*/
 val navbarScreens = listOf(
     Screen.Profile.route,
     Screen.Channels.route,
     Screen.Notifications.route,
-    Screen.Profile.route,
     Screen.Feed.route
 )
 
@@ -77,6 +83,8 @@ private val bottomNavItems = listOf(
 @Preview(showBackground = true)
 @Composable
 fun AppNavigation() {
+    val context = LocalContext.current
+
     val navController = rememberNavController()
 
     val userRepository = remember {
@@ -306,16 +314,74 @@ fun AppNavigation() {
                 )
             }
 
+
             composable(Screen.Settings.route) {
+
+                val settingsViewModel: SettingsViewModel =
+                    viewModel(
+
+                        factory = remember(authRepository) {
+
+                            object : ViewModelProvider.Factory {
+
+                                override fun <T : ViewModel> create(
+                                    modelClass: Class<T>
+                                ): T {
+
+                                    if (
+                                        modelClass.isAssignableFrom(
+                                            SettingsViewModel::class.java
+                                        )
+                                    ) {
+
+                                        @Suppress("UNCHECKED_CAST")
+                                        return SettingsViewModel(
+                                            authRepository
+                                        ) as T
+                                    }
+
+                                    throw IllegalArgumentException(
+                                        "Unknown ViewModel class"
+                                    )
+                                }
+                            }
+                        }
+                    )
+
                 SettingsScreen(
+
+                    viewModel = settingsViewModel,
+
                     onBackClick = {
                         navController.popBackStack()
                     },
+
                     onNavigateToEditProfile = {
-                        navController.navigate(Screen.EditProfile.route)
+                        navController.navigate(
+                            Screen.EditProfile.route
+                        )
+                    },
+
+                    onAccountDeleted = {
+
+                        val activity = context.findActivity()
+                            ?: error("Unable to restart application")
+
+                        val intent = Intent(
+                            activity,
+                            activity.javaClass
+                        ).apply {
+
+                            flags =
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+
+                        activity.startActivity(intent)
                     }
                 )
             }
+
 
             composable(Screen.EditProfile.route) {
                 EditProfileScreen(
@@ -396,5 +462,18 @@ fun AppNavigation() {
                 }
             }
         }
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+
+    return when (this) {
+
+        is Activity -> this
+
+        is ContextWrapper ->
+            baseContext.findActivity()
+
+        else -> null
     }
 }
