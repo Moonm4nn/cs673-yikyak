@@ -9,6 +9,9 @@ import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 class SupabaseAuthRepository(
     private val supabase: SupabaseClient
@@ -114,5 +117,33 @@ class SupabaseAuthRepository(
                     return@withLock createAnonymousSession()
                 }
             }
+        }
+
+    /** Delete user account info from remote db
+     *
+     */
+    suspend fun deleteAccount() =
+        sessionMutex.withLock {
+
+            check(currentUserId() != null) {
+                "No authenticated account to delete"
+            }
+
+            // Permanently delete the remote account.
+            supabase.postgrest.rpc("delete_my_account")
+
+            // The account has been deleted.
+            // Remove its local authentication session.
+            withContext(NonCancellable) {
+                supabase.auth.clearSession()
+            }
+        }
+
+    /** Remove local session data
+    *
+    */
+    suspend fun clearLocalSession() =
+        sessionMutex.withLock {
+            supabase.auth.clearSession()
         }
 }
