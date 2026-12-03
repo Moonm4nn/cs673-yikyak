@@ -4,7 +4,6 @@ import android.net.Uri
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Order
 import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
 
 import kotlinx.serialization.json.buildJsonObject
