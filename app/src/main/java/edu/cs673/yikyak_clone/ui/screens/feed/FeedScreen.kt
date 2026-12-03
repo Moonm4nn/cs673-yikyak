@@ -320,6 +320,8 @@ fun SocialPostItem(
         is_removed = post.is_removed,
         created_at = post.created_at,
         post_type = post.post_type,
+        event_start_time = post.event_start_at,
+        event_end_time = post.event_end_at,
         onCommentsClick = onCommentsClick,
         onUpvote = onUpvote,
         onDownvote = onDownvote

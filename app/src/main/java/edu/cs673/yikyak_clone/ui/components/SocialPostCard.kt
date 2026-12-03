@@ -13,7 +13,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 // import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
+import edu.cs673.yikyak_clone.data.util.instantToText
+import edu.cs673.yikyak_clone.data.util.timestampToText
 import kotlinx.datetime.Instant
 
 
@@ -59,16 +60,6 @@ fun SocialPostCard(
                     fontWeight = FontWeight.Bold
                 )
             }
-            if (post_type == "event") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(event_start_time.toString())
-                }
-            }
 
             /*if (!postImageUrl.isNullOrBlank()) {
                 /*AsyncImage(
@@ -83,8 +74,12 @@ fun SocialPostCard(
 
             Column(Modifier.padding(12.dp)) {
                 Text(text = content)
-                Text(text = post_type)
                 // Add vote controls and reply count here.
+            }
+            if (post_type == "event") {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Start at ${instantToText(event_start_time)}\nEnd at ${instantToText(event_end_time)}")
+                }
             }
             Row(
                 modifier = Modifier

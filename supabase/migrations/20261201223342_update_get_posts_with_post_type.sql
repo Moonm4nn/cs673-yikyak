@@ -117,7 +117,9 @@ returns table (
     comment_count integer,
     is_removed boolean,
     created_at timestamptz,
-    my_vote smallint
+    my_vote smallint,
+    event_start_at timestamptz,
+    event_end_at timestamptz
 )
 language sql
 stable
@@ -134,12 +136,16 @@ as $function$
         p.comment_count,
         p.is_removed,
         p.created_at,
-        coalesce(v.value, 0)::smallint as my_vote
+        coalesce(v.value, 0)::smallint as my_vote,
+        e.event_start_at,
+        e.event_end_at
     from public.posts p
     left join public.votes v
            on v.target_type = 'post'
           and v.target_id = p.id
           and v.user_id = auth.uid()
+    left join public.events e
+          on e.post_id = p.id
     where not p.is_removed
       and (p.channel_id is not distinct from p_channel_id)
       and st_dwithin(
@@ -162,3 +168,5 @@ revoke execute on function public.get_posts_within_radius(
 grant execute on function public.get_posts_within_radius(
     double precision, double precision, double precision, uuid, integer, integer, boolean
 ) to authenticated;
+
+notify pgrst, 'reload schema';
