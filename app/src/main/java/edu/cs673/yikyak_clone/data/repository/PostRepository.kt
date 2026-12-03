@@ -4,7 +4,6 @@ import android.net.Uri
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Order
 import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
 
 import kotlinx.serialization.json.buildJsonObject
@@ -23,6 +22,9 @@ interface PostRepository {
         longitude: Double,
         imageUri: Uri? = null,
         channelId: String? = null,
+        postType: String,
+        startDateTime: String? = null,
+        endDateTime: String? = null,
     ): Result<Unit>
 
     suspend fun getPosts(
@@ -31,7 +33,7 @@ interface PostRepository {
         latitude: Double,
         longitude: Double,
         sortByHot: Boolean,
-        channelId: String? = null
+        channelId: String? = null,
     ): List<SocialPost>
 
     suspend fun getPost(
@@ -47,7 +49,10 @@ class SupabasePostRepository(
         latitude: Double,
         longitude: Double,
         imageUri: Uri?,
-        channelId: String?
+        channelId: String?,
+        postType: String,
+        startDateTime: String?,
+        endDateTime: String?,
     ): Result<Unit> = runCatching {
         supabase.postgrest.rpc(
             function = "create_post",
@@ -56,6 +61,9 @@ class SupabasePostRepository(
                 put("p_lat", latitude)
                 put("p_lng", longitude)
                 put("p_channel_id", channelId)
+                put("p_post_type", postType)
+                if (startDateTime != null) put("p_event_start_at", startDateTime)
+                if (endDateTime != null) put("p_event_end_at", endDateTime)
             }
         )
     }
@@ -67,7 +75,7 @@ class SupabasePostRepository(
         latitude: Double,
         longitude: Double,
         sortByHot: Boolean,
-        channelId: String?
+        channelId: String?,
     ): List<SocialPost> {
         // Calculate the index range of posts to fetch
         val fromPostIndex = pageNum * pageSize

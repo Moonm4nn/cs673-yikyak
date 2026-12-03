@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -17,6 +22,11 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,24 +37,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import edu.cs673.yikyak_clone.data.getCurrentLocation
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
+import edu.cs673.yikyak_clone.data.util.combineDateTime
+import edu.cs673.yikyak_clone.data.util.timestampToText
+import java.util.Calendar
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 
 private const val MAX_POST_LENGTH = 200
 
 @Composable
 fun CreatePostScreen(
+    modifier: Modifier = Modifier,
     channelId: String? = null,
     channelName: String? = null,
     onBackClick: () -> Unit = {},
-    onPostSuccess: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onPostSuccess: () -> Unit = {}
 ) {
     val repository = remember { SupabasePostRepository() }
     val viewModel = remember (channelId) { CreatePostViewModel(repository, channelId) }
     val uiState = viewModel.uiState
     val context = LocalContext.current
+    val postTypeExpanded = remember { mutableStateOf(false) }
+    val postTypeOptions = listOf("Post", "Event")
+    val postTypeSelectedOption = remember { mutableIntStateOf(0) }
     val displayName = if (channelId == null) "Nearby" else (channelName ?: "Channel")
 
 
@@ -72,11 +90,11 @@ fun CreatePostScreen(
                         Text("←")
                     }
                     Text(
-                        text = "New Post",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = ("New " + postTypeOptions[postTypeSelectedOption.intValue]),
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 8.dp)
+                            .weight(2f)
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
                     )
                     ChannelImage(displayName)
                     Text(
@@ -93,9 +111,20 @@ fun CreatePostScreen(
                                 viewModel.onUiAction(CreatePostUiAction.CreatePost())
                             }
                         },
-                            enabled = uiState.postContent.isNotBlank() &&
-                                    uiState.postContent.length <= MAX_POST_LENGTH &&
-                                    !uiState.isLoading,
+                            enabled =
+                                (postTypeSelectedOption.intValue == 0 &&
+                                        uiState.postContent.isNotBlank() &&
+                                        uiState.postContent.length <= MAX_POST_LENGTH &&
+                                        !uiState.isLoading)
+                                ||
+                                (postTypeSelectedOption.intValue == 1 &&
+                                        uiState.postContent.isNotBlank() &&
+                                        uiState.postContent.length <= MAX_POST_LENGTH &&
+                                        uiState.eventStartDateTime.isNotBlank() &&
+                                        uiState.eventEndDateTime.isNotBlank() &&
+                                        // TODO: Add conditional for new event (end time is after start time)
+                                        //uiState.eventStartDateTime < uiState.eventEndDateTime &&
+                                        !uiState.isLoading),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         if (uiState.isLoading) {
@@ -118,6 +147,34 @@ fun CreatePostScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
+            // Start
+
+            // Button which creates dropdown menu
+            Button(onClick = { postTypeExpanded.value = true }) {
+                Text("New " + postTypeOptions[postTypeSelectedOption.intValue] + " ↓")
+            }
+            // Dropdown menu which responds to button click
+            DropdownMenu(
+                expanded = postTypeExpanded.value,
+                onDismissRequest = { postTypeExpanded.value = false }
+            ) {
+                // Create dropdown menu items for each option
+                postTypeOptions.forEachIndexed { index, option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
+                            postTypeSelectedOption.intValue = index
+                            viewModel.onUiAction(
+                                CreatePostUiAction.UpdatePostType(
+                                    postTypeOptions[postTypeSelectedOption.intValue].lowercase()
+                                )
+                            )
+                            postTypeExpanded.value = false
+                        }
+                    )
+                }
+
+            }
             OutlinedTextField(
                 value = uiState.postContent,
                 onValueChange = { newText ->
@@ -136,6 +193,10 @@ fun CreatePostScreen(
                     unfocusedBorderColor = Color.Transparent
                 )
             )
+            // Only appears if post type is event
+            if (postTypeSelectedOption.intValue == 1) {
+                TimeScreen(onUiAction = viewModel::onUiAction)
+            }
 
             if (!uiState.errorMessage.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -177,3 +238,124 @@ fun CreatePostScreenPreview() {
     )
 }
 
+// Function to show buttons to pick event start and end times
+@Composable
+fun TimeScreen(
+    onUiAction: (CreatePostUiAction) -> Unit,
+    ) {
+    // State variables to hold selected date and time and to show/hide the pickers
+    val showStartDateTimeSelector = remember { mutableStateOf(false) }
+    val selectedStartDateTime = remember { mutableStateOf("Select Start Date & Time") }
+    val startDateTime = remember { mutableStateOf(null as String?) }
+    val showEndDateTimeSelector = remember { mutableStateOf(false) }
+    val selectedEndDateTime = remember { mutableStateOf("Select End Date & Time") }
+    val endDateTime = remember { mutableStateOf(null as String?) }
+
+    // Display buttons to pick start and end times
+    Column {
+        Button(onClick = { showStartDateTimeSelector.value = true }) {
+            Text(text = selectedStartDateTime.value)
+        }
+        Button(onClick = { showEndDateTimeSelector.value = true }) {
+            Text(text = selectedEndDateTime.value)
+        }
+    }
+
+    // Show the date and time pickers for the start date time
+    if (showStartDateTimeSelector.value) {
+        DateTimeSelector(
+            onDismiss = { showStartDateTimeSelector.value = false },
+            onDateTimeSelected = { timeStamp ->
+                startDateTime.value = timeStamp
+                onUiAction(CreatePostUiAction.UpdatePostEventStartDateTime(timeStamp))
+                selectedStartDateTime.value = "Start: ${timestampToText(startDateTime.value)}"
+                showStartDateTimeSelector.value = false
+            }
+        )
+    }
+
+    // Show the date and time pickers for the end date time
+    if (showEndDateTimeSelector.value) {
+        DateTimeSelector(
+            onDismiss = { showEndDateTimeSelector.value = false },
+            onDateTimeSelected = { timeStamp ->
+                endDateTime.value = timeStamp
+                onUiAction(CreatePostUiAction.UpdatePostEventEndDateTime(timeStamp))
+                selectedEndDateTime.value = "End: ${timestampToText(endDateTime.value)}"
+                showEndDateTimeSelector.value = false
+            }
+        )
+    }
+}
+
+// Function to show a date and time picker
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateTimeSelector(
+    onDismiss: () -> Unit,
+    onDateTimeSelected: (String) -> Unit
+) {
+    // Get the current time for the time picker
+    val currentTime = Calendar.getInstance()
+
+    // State variables to show/hide the date and time pickers
+    val showDatePicker = remember { mutableStateOf(true) }
+    val showTimePicker = remember { mutableStateOf(false) }
+
+    // Initialize the date and time pickers
+    val datePickerState = rememberDatePickerState()
+    val timePickerState = rememberTimePickerState(
+        initialHour = currentTime.get(Calendar.HOUR_OF_DAY),
+        initialMinute = currentTime.get(Calendar.MINUTE)
+    )
+
+    // Conditionally show the date picker first
+    if (showDatePicker.value) {
+        // Show the date picker in a date picker dialog
+        DatePickerDialog(
+            // Hide date picker and return from date time selector
+            onDismissRequest = {
+                showDatePicker.value = false
+                onDismiss()
+            },
+            // Hide date picker and proceed to time picker
+            confirmButton = {
+                TextButton(onClick = {
+                    showDatePicker.value = false
+                    showTimePicker.value = true
+                }) { Text("Select Date") }
+            }
+        ) {
+            // Display the date picker
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    // Conditionally show the time picker
+    if (showTimePicker.value) {
+        // Show the time picker in a time picker dialog
+        TimePickerDialog(
+            // Hide time picker and return from date time selector
+            onDismissRequest = {
+                showTimePicker.value = false
+                onDismiss()
+            },
+            // Hide time picker and return from date time selector with selected date and time
+            confirmButton = {
+                TextButton(onClick = {
+                    showTimePicker.value = false
+                    // If date is not null, assign date as dateMillis (in midnight UTC)
+                    datePickerState.selectedDateMillis?.let { dateMillis ->
+                        // Return selected date and time after combining them
+                        onDateTimeSelected(
+                            combineDateTime(dateMillis, timePickerState.hour, timePickerState.minute)
+                        )
+                    }
+                }) { Text("Select Time") }
+            },
+            // Title required, leave it as null for default
+            title = {  },
+            // Display the time picker
+        ) {TimePicker(state = timePickerState) }
+    }
+}

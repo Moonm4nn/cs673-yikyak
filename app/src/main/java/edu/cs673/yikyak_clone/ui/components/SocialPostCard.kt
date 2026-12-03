@@ -13,7 +13,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 // import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
+import edu.cs673.yikyak_clone.data.util.instantToText
+import edu.cs673.yikyak_clone.data.util.timestampToText
 import kotlinx.datetime.Instant
 
 
@@ -31,6 +32,9 @@ fun SocialPostCard(
     comment_count: Int,
     is_removed: Boolean,
     created_at: Instant,
+    post_type: String,
+    event_start_time: Instant? = null,
+    event_end_time: Instant? = null,
     onCommentsClick: () -> Unit = {},
     onUpvote: () -> Unit,
     onDownvote: () -> Unit,
@@ -71,6 +75,11 @@ fun SocialPostCard(
             Column(Modifier.padding(12.dp)) {
                 Text(text = content)
                 // Add vote controls and reply count here.
+            }
+            if (post_type == "event") {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Start at ${instantToText(event_start_time)}\nEnd at ${instantToText(event_end_time)}")
+                }
             }
             Row(
                 modifier = Modifier

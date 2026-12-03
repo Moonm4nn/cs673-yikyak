@@ -20,12 +20,18 @@ data class CreatePostUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val postCreated: Boolean = false,
+    val postType: String = "post",
+    val eventStartDateTime: String = "",
+    val eventEndDateTime: String = "",
 
 )
 
 sealed interface CreatePostUiAction {
     data class UpdatePostContent(val input: String) : CreatePostUiAction
     data class UpdateLocation(val lat: Double, val lng: Double) : CreatePostUiAction
+    data class UpdatePostType(val type: String) : CreatePostUiAction
+    data class UpdatePostEventStartDateTime(val start: String) : CreatePostUiAction
+    data class UpdatePostEventEndDateTime(val end: String) : CreatePostUiAction
     data class CreatePost(val imageUri: Uri? = null) : CreatePostUiAction
     object LocationFailed : CreatePostUiAction
 }
@@ -51,11 +57,25 @@ class CreatePostViewModel(
                     longitude = action.lng
                 )
             }
-
             is CreatePostUiAction.UpdatePostContent -> {
                 uiState = uiState.copy(
                     postContent = action.input,
                     errorMessage = null
+                )
+            }
+            is CreatePostUiAction.UpdatePostType -> {
+                uiState = uiState.copy(
+                    postType = action.type,
+                )
+            }
+            is CreatePostUiAction.UpdatePostEventStartDateTime -> {
+                uiState = uiState.copy(
+                    eventStartDateTime = action.start,
+                )
+            }
+            is CreatePostUiAction.UpdatePostEventEndDateTime -> {
+                uiState = uiState.copy(
+                    eventEndDateTime = action.end,
                 )
             }
             is CreatePostUiAction.CreatePost -> {
@@ -99,7 +119,10 @@ class CreatePostViewModel(
                         latitude = lat,
                         longitude = lng,
                         imageUri = action.imageUri,
-                        channelId = channelId
+                        channelId = channelId,
+                        postType = uiState.postType,
+                        startDateTime = uiState.eventStartDateTime,
+                        endDateTime = uiState.eventEndDateTime
                     )
 
                     uiState = if (result.isSuccess) {
