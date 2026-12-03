@@ -21,15 +21,22 @@ data class CreatePostUiState(
     val errorMessage: String? = null,
     val postCreated: Boolean = false,
     val imageUri: Uri? = null
+    val postType: String = "post",
+    val eventStartDateTime: String = "",
+    val eventEndDateTime: String = "",
 
 )
 
 sealed interface CreatePostUiAction {
     data class UpdatePostContent(val input: String) : CreatePostUiAction
     data class UpdateLocation(val lat: Double, val lng: Double) : CreatePostUiAction
+    data class UpdatePostType(val type: String) : CreatePostUiAction
+    data class UpdatePostEventStartDateTime(val start: String) : CreatePostUiAction
+    data class UpdatePostEventEndDateTime(val end: String) : CreatePostUiAction
     data class CreatePost(val imageUri: Uri? = null) : CreatePostUiAction
     data class SetImage(val uri: Uri) : CreatePostUiAction
     object RemoveImage : CreatePostUiAction
+    object LocationFailed : CreatePostUiAction
 }
 
 class CreatePostViewModel(
@@ -41,6 +48,11 @@ class CreatePostViewModel(
 
     fun onUiAction(action: CreatePostUiAction) {
         when(action) {
+            is CreatePostUiAction.LocationFailed -> {
+                uiState = uiState.copy(
+                    errorMessage = "Couldn't get your location. Make sure location is on and try again."
+                )
+            }
 
             is CreatePostUiAction.UpdateLocation -> {
                 uiState = uiState.copy(
@@ -48,7 +60,6 @@ class CreatePostViewModel(
                     longitude = action.lng
                 )
             }
-
             is CreatePostUiAction.UpdatePostContent -> {
                 uiState = uiState.copy(
                     postContent = action.input,
@@ -63,7 +74,24 @@ class CreatePostViewModel(
                 uiState = uiState.copy(imageUri = null)
             }
 
+            is CreatePostUiAction.UpdatePostType -> {
+                uiState = uiState.copy(
+                    postType = action.type,
+                )
+            }
+            is CreatePostUiAction.UpdatePostEventStartDateTime -> {
+                uiState = uiState.copy(
+                    eventStartDateTime = action.start,
+                )
+            }
+            is CreatePostUiAction.UpdatePostEventEndDateTime -> {
+                uiState = uiState.copy(
+                    eventEndDateTime = action.end,
+                )
+            }
             is CreatePostUiAction.CreatePost -> {
+                if (uiState.isLoading || uiState.postCreated) return
+
                 val lat = uiState.latitude
                 val lng = uiState.longitude
 
@@ -90,18 +118,22 @@ class CreatePostViewModel(
                     return
                 }
 
-                viewModelScope.launch {
-                    uiState = uiState.copy(
-                        isLoading = true,
-                        postCreated = false,
-                    )
+                uiState = uiState.copy(
+                    isLoading = true,
+                    postCreated = false,
+                    errorMessage = null,
+                )
 
+                viewModelScope.launch {
                     val result = postRepository.createPost(
-                        postContent = uiState.postContent,
+                        postContent = content,
                         latitude = lat,
                         longitude = lng,
-                        imageUri = action.imageUri ?: uiState.imageUri,
-                        channelId = channelId
+                        imageUri = action.imageUri,
+                        channelId = channelId,
+                        postType = uiState.postType,
+                        startDateTime = uiState.eventStartDateTime,
+                        endDateTime = uiState.eventEndDateTime,
                     )
 
                     uiState = if (result.isSuccess) {

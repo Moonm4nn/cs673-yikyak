@@ -6,6 +6,7 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import io.github.jan.supabase.auth.auth
 
 /** New User Insert
  *
@@ -76,6 +77,12 @@ class SupabaseUserRepository(
             "User ID cannot be empty"
         }
 
+        check(
+            supabase.auth.currentUserOrNull()?.id == userId
+        ) {
+            "User ID does not match authenticated session"
+        }
+
         val profiles = supabase.postgrest
             .rpc("get_my_profile")
             .decodeList<ProfileRow>()
@@ -111,5 +118,18 @@ class SupabaseUserRepository(
                 eq("id", userId)
             }
         }
+    }
+
+    override suspend fun ensureProfile(userId: String) {
+
+        require(userId.isNotBlank())
+
+        check(
+            supabase.auth.currentUserOrNull()?.id == userId
+        ) {
+            "User ID does not match authenticated session"
+        }
+
+        supabase.postgrest.rpc("ensure_my_profile")
     }
 }

@@ -41,6 +41,7 @@ class ViewPostViewModelTest {
         userVote = 0,
         score = 5,
         comment_count = 0,
+        post_type = "post",
         is_removed = false,
         created_at = Instant.parse("2026-06-01T12:00:00Z")
     )
