@@ -120,6 +120,8 @@ dependencies {
     testImplementation(libs.ktor.client.cio)
 
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+    implementation("io.github.jan-tennert.supabase:storage-kt")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
 
     // Location Services API for Geotagging
     implementation(libs.play.services.location)
