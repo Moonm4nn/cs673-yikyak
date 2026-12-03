@@ -1,7 +1,7 @@
 package edu.cs673.yikyak_clone.data.repository
 
 import edu.cs673.yikyak_clone.data.model.User
-import java.time.Instant
+
 interface UserRepository {
     suspend fun updateUsername(
         userId: String,
@@ -79,7 +79,7 @@ class InMemoryUserRepository(
                 username = null,
                 karma = 0,
                 isBanned = false,
-                creationTime = Instant.now().toString(),
+                creationTime = "2026-01-01T00:00:00Z",
                 onboardingCompleted = false
             )
         }
