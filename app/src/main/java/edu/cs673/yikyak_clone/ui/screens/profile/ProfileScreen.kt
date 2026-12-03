@@ -1,20 +1,16 @@
 package edu.cs673.yikyak_clone.ui.screens.profile
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import edu.cs673.yikyak_clone.ui.components.GeotaggedPostScreen
 import edu.cs673.yikyak_clone.ui.components.ProfileImage
@@ -24,9 +20,9 @@ import kotlinx.datetime.Instant
 
 // ProfileScreen.kt
 @Composable
+
 fun ProfileScreen(
     onNavigateToSettings: () -> Unit,
-    onNavigateToEditProfile: () -> Unit,
     viewModel: UserSessionViewModel
 ) {
     val profile by viewModel.profile
@@ -53,14 +49,18 @@ fun ProfileScreen(
     )
     {
         Row(
-
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Absolute.Right
         )
         {
-            Button( onClick = onNavigateToEditProfile) {
-                Text(text = "Edit")
-            }
-            Button( onClick = onNavigateToSettings) {
-                Text(text = "Settings")
+            IconButton( onClick = onNavigateToSettings) {
+                Icon(
+                    painter = painterResource(
+                        id = R.drawable.settings
+                    ),
+                    contentDescription = "Settings",
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
         ProfileImage()
