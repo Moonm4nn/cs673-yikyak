@@ -15,6 +15,7 @@ data class SocialPost(
     @SerialName("my_vote") val userVote: Int = 0,
     val score: Int = 0,
     val comment_count: Int = 0,
+    val post_type: String,
     val is_removed: Boolean = false,
     val created_at: Instant
 )

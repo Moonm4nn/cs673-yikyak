@@ -67,6 +67,7 @@ fun ViewPostScreen(
                             score = post.score,
                             userVote = 0,
                             comment_count = post.comment_count,
+                            post_type = post.post_type,
                             is_removed = post.is_removed,
                             created_at = post.created_at,
                             onUpvote = { },

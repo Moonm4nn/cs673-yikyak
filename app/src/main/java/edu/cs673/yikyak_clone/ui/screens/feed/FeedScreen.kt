@@ -319,6 +319,7 @@ fun SocialPostItem(
         comment_count = post.comment_count,
         is_removed = post.is_removed,
         created_at = post.created_at,
+        post_type = post.post_type,
         onCommentsClick = onCommentsClick,
         onUpvote = onUpvote,
         onDownvote = onDownvote

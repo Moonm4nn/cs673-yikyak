@@ -31,6 +31,9 @@ fun SocialPostCard(
     comment_count: Int,
     is_removed: Boolean,
     created_at: Instant,
+    post_type: String,
+    event_start_time: Instant? = null,
+    event_end_time: Instant? = null,
     onCommentsClick: () -> Unit = {},
     onUpvote: () -> Unit,
     onDownvote: () -> Unit,
@@ -56,6 +59,16 @@ fun SocialPostCard(
                     fontWeight = FontWeight.Bold
                 )
             }
+            if (post_type == "event") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(event_start_time.toString())
+                }
+            }
 
             /*if (!postImageUrl.isNullOrBlank()) {
                 /*AsyncImage(
@@ -70,6 +83,7 @@ fun SocialPostCard(
 
             Column(Modifier.padding(12.dp)) {
                 Text(text = content)
+                Text(text = post_type)
                 // Add vote controls and reply count here.
             }
             Row(

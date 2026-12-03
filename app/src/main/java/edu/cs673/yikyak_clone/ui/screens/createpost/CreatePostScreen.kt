@@ -121,8 +121,10 @@ fun CreatePostScreen(
                                 (postTypeSelectedOption.intValue == 1 &&
                                         uiState.postContent.isNotBlank() &&
                                         uiState.postContent.length <= MAX_POST_LENGTH &&
+                                        uiState.eventStartDateTime.isNotBlank() &&
+                                        uiState.eventEndDateTime.isNotBlank() &&
                                         // TODO: Add conditional for new event (end time is after start time)
-                                        // uiState.[EventStartTime] < uiState.[EventEndTime] &&
+                                        //uiState.eventStartDateTime < uiState.eventEndDateTime &&
                                         !uiState.isLoading),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
@@ -163,6 +165,11 @@ fun CreatePostScreen(
                         text = { Text(option) },
                         onClick = {
                             postTypeSelectedOption.intValue = index
+                            viewModel.onUiAction(
+                                CreatePostUiAction.UpdatePostType(
+                                    postTypeOptions[postTypeSelectedOption.intValue].lowercase()
+                                )
+                            )
                             postTypeExpanded.value = false
                         }
                     )
@@ -189,7 +196,7 @@ fun CreatePostScreen(
             )
             // Only appears if post type is event
             if (postTypeSelectedOption.intValue == 1) {
-                TimeScreen()
+                TimeScreen(onUiAction = viewModel::onUiAction)
             }
 
             if (!uiState.errorMessage.isNullOrBlank()) {
@@ -234,7 +241,9 @@ fun CreatePostScreenPreview() {
 
 // Function to show buttons to pick event start and end times
 @Composable
-fun TimeScreen() {
+fun TimeScreen(
+    onUiAction: (CreatePostUiAction) -> Unit,
+    ) {
     // State variables to hold selected date and time and to show/hide the pickers
     val showStartDateTimeSelector = remember { mutableStateOf(false) }
     val selectedStartDateTime = remember { mutableStateOf("Select Start Date & Time") }
@@ -258,9 +267,10 @@ fun TimeScreen() {
         DateTimeSelector(
             onDismiss = { showStartDateTimeSelector.value = false },
             onDateTimeSelected = { timeStamp ->
-                showStartDateTimeSelector.value = false
                 startDateTime.value = timeStamp
+                onUiAction(CreatePostUiAction.UpdatePostEventStartDateTime(timeStamp))
                 selectedStartDateTime.value = "Start: ${timestampToText(startDateTime.value)}"
+                showStartDateTimeSelector.value = false
             }
         )
     }
@@ -270,9 +280,10 @@ fun TimeScreen() {
         DateTimeSelector(
             onDismiss = { showEndDateTimeSelector.value = false },
             onDateTimeSelected = { timeStamp ->
-                showEndDateTimeSelector.value = false
                 endDateTime.value = timeStamp
+                onUiAction(CreatePostUiAction.UpdatePostEventEndDateTime(timeStamp))
                 selectedEndDateTime.value = "End: ${timestampToText(endDateTime.value)}"
+                showEndDateTimeSelector.value = false
             }
         )
     }

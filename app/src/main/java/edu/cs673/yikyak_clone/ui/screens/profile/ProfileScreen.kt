@@ -41,6 +41,7 @@ fun ProfileScreen(
         score = 5,
         userVote = 0,
         comment_count = 0,
+        post_type = "post",
         is_removed = false,
         created_at = Instant.parse("2026-10-27T21:38:00Z")
     )
@@ -84,6 +85,7 @@ fun ProfileScreen(
                     score = samplePost.score,
                     userVote = samplePost.userVote,
                     comment_count = samplePost.comment_count,
+                    post_type = samplePost.post_type,
                     is_removed = samplePost.is_removed,
                     created_at = samplePost.created_at,
                     onUpvote = { },
