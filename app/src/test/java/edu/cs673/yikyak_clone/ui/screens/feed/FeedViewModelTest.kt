@@ -45,6 +45,7 @@ class FeedViewModelTest {
         latitude = latitude,
         longitude = longitude,
         userVote = userVote,
+        post_type = "post",
         score = score,
         comment_count = 0,
         is_removed = false,

@@ -28,7 +28,10 @@ class FakePostRepository(
         latitude: Double,
         longitude: Double,
         imageUri: Uri?,
-        channelId: String?
+        channelId: String?,
+        postType: String,
+        startDateTime: String?,
+        endDateTime: String?
     ): Result<Unit> {
         createCallCount += 1
         lastPostContent = postContent
