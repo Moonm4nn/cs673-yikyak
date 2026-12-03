@@ -137,8 +137,8 @@ fun CreatePostScreen(
                                 (postTypeSelectedOption.intValue == 1 &&
                                         uiState.postContent.isNotBlank() &&
                                         uiState.postContent.length <= MAX_POST_LENGTH &&
-                                        uiState.eventStartDateTime.isNotBlank() &&
-                                        uiState.eventEndDateTime.isNotBlank() &&
+                                        (!uiState.eventStartDateTime.isNullOrBlank()) &&
+                                        (!uiState.eventEndDateTime.isNullOrBlank()) &&
                                         // TODO: Add conditional for new event (end time is after start time)
                                         //uiState.eventStartDateTime < uiState.eventEndDateTime &&
                                         !uiState.isLoading),

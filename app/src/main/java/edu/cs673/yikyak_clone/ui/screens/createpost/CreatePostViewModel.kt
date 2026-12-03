@@ -20,10 +20,10 @@ data class CreatePostUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val postCreated: Boolean = false,
-    val imageUri: Uri? = null
+    val imageUri: Uri? = null,
     val postType: String = "post",
-    val eventStartDateTime: String = "",
-    val eventEndDateTime: String = "",
+    val eventStartDateTime: String? = null,
+    val eventEndDateTime: String? = null,
 
 )
 
