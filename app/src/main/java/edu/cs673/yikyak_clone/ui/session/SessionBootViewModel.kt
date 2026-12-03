@@ -40,17 +40,20 @@ class SessionBootViewModel(
                     val userId = authRepository.ensureAnonymousSession()
                     android.util.Log.d("SessionBoot", "User after ensure: $userId")
 
+                    userRepository.ensureProfile(userId)
+
                     val user = userRepository.getUser(userId)
+                        ?: error("Unable to retrieve user profile")
 
                     _state.value = when {
-                        user == null ->
-                            SessionState.NeedsOnboarding(userId)
 
                         !user.onboardingCompleted ||
                                 user.username.isNullOrBlank() ->
+
                             SessionState.NeedsOnboarding(userId)
 
                         else ->
+
                             SessionState.Ready(userId)
                     }
                 } catch (e: CancellationException) {
