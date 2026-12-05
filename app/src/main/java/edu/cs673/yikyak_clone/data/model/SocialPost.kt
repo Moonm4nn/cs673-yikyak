@@ -9,6 +9,7 @@ data class SocialPost(
     // Filled with default values so that empty posts can be ready from the server
     val id: String,
     val user_id: String,
+    val username: String,
     val content: String = "",
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,

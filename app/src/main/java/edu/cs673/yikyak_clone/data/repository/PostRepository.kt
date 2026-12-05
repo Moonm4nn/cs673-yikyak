@@ -39,6 +39,8 @@ interface PostRepository {
     suspend fun getPost(
         postId: String
     ): Result<SocialPost>
+
+    suspend fun blockUser(blockedUserId: String)
 }
 
 class SupabasePostRepository(
@@ -104,5 +106,14 @@ class SupabasePostRepository(
         supabase.postgrest.from("posts").select {
             filter { eq("id", postId) }
         }.decodeSingle<SocialPost>()
+    }
+
+    override suspend fun blockUser(blockedUserId: String) {
+        supabase.postgrest.rpc(
+            function = "block_user",
+            parameters = buildJsonObject {
+                put("p_blocked_user_id", blockedUserId)
+            }
+        )
     }
 }

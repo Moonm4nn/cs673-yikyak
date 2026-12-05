@@ -55,6 +55,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 
 import edu.cs673.yikyak_clone.ui.screens.settings.SettingsViewModel

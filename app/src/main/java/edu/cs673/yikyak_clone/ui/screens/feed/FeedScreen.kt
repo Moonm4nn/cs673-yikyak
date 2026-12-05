@@ -50,6 +50,7 @@ import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.material3.AlertDialog
 
 @Composable
 fun FeedScreen(
@@ -275,6 +276,9 @@ private fun FeedContent(
                     items(uiState.posts, key = { it.id }) { post ->
                         SocialPostItem(
                             post = post,
+                            onUsernameClick = {
+                                viewModel.onUiAction(FeedUiAction.RequestBlockUser(post))
+                            },
                             onCommentsClick = { onPostClick(post.id) },
                             onUpvote = { viewModel.onVote(post.id, 1) },
                             onDownvote = { viewModel.onVote(post.id, -1) }
@@ -298,32 +302,81 @@ private fun FeedContent(
             }
         }
     }
-}
 
+    // Block user pop up
+    uiState.postToBlockUser?.let { selectedPost ->
+        BlockUserDialog(
+            username = selectedPost.username,
+            onConfirmBlock = {
+                viewModel.onUiAction(FeedUiAction.ConfirmBlockUser)
+            },
+            onDismiss = {
+                viewModel.onUiAction(FeedUiAction.DismissBlockDialog)
+            }
+        )
+    }
+}
 
 // Social Post Item
 @Composable
 fun SocialPostItem(
     post: SocialPost,
+    onUsernameClick: () -> Unit,
     onCommentsClick: () -> Unit,
     onUpvote: () -> Unit = {},
     onDownvote: () -> Unit = {}
     ) {
     SocialPostCard(
-        user_id = post.user_id,
+        userId = post.user_id,
+        username = post.username,
         content = post.content,
         latitude = post.latitude,
         longitude = post.longitude,
         score = post.score,
         userVote = post.userVote,
-        comment_count = post.comment_count,
-        is_removed = post.is_removed,
-        created_at = post.created_at,
-        post_type = post.post_type,
-        event_start_time = post.event_start_at,
-        event_end_time = post.event_end_at,
+        commentCount = post.comment_count,
+        isRemoved = post.is_removed,
+        createdAt = post.created_at,
+        postType = post.post_type,
+        eventStartTime = post.event_start_at,
+        eventEndTime = post.event_end_at,
+        onUsernameClick = onUsernameClick,
         onCommentsClick = onCommentsClick,
         onUpvote = onUpvote,
         onDownvote = onDownvote
+    )
+}
+
+@Composable
+private fun BlockUserDialog(
+    username: String?,
+    onConfirmBlock: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val displayName = username?.takeIf { it.isNotBlank() } ?: "this user"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = "Block User")
+        },
+        text = {
+            Text(text = "Would you like to block $displayName?")
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmBlock()
+                    onDismiss()
+                }
+            ) {
+                Text("Yes")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("No")
+            }
+        }
     )
 }

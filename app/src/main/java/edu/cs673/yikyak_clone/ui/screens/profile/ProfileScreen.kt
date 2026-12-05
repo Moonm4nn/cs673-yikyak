@@ -30,7 +30,8 @@ fun ProfileScreen(
 
     val samplePost = SocialPost(
         id = "post-1",
-        user_id = "anonymous",
+        user_id = "user-1",
+        username = "anonymous",
         content = "Anyone know what's happening on campus today?",
         latitude = 40.7357,
         longitude = 74.1724,
@@ -76,7 +77,8 @@ fun ProfileScreen(
         ) {
             item(key = samplePost.id) {
                 SocialPostCard(
-                    user_id = samplePost.user_id,
+                    userId = samplePost.user_id,
+                    username = samplePost.username,
                     //avatarUrl = samplePost.avatarUrl,
                     //postImageUrl = samplePost.postImageUrl,
                     content = samplePost.content,
@@ -84,10 +86,10 @@ fun ProfileScreen(
                     longitude = samplePost.longitude,
                     score = samplePost.score,
                     userVote = samplePost.userVote,
-                    comment_count = samplePost.comment_count,
-                    post_type = samplePost.post_type,
-                    is_removed = samplePost.is_removed,
-                    created_at = samplePost.created_at,
+                    commentCount = samplePost.comment_count,
+                    postType = samplePost.post_type,
+                    isRemoved = samplePost.is_removed,
+                    createdAt = samplePost.created_at,
                     onUpvote = { },
                     onDownvote = { }
                 )

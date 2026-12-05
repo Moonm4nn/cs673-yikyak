@@ -60,16 +60,17 @@ fun ViewPostScreen(
                 if (post != null) {
                     item {
                         SocialPostCard(
-                            user_id = post.user_id,
+                            userId = post.user_id,
+                            username = post.username,
                             content = post.content,
                             latitude = post.latitude,
                             longitude = post.longitude,
                             score = post.score,
                             userVote = 0,
-                            comment_count = post.comment_count,
-                            post_type = post.post_type,
-                            is_removed = post.is_removed,
-                            created_at = post.created_at,
+                            commentCount = post.comment_count,
+                            postType = post.post_type,
+                            isRemoved = post.is_removed,
+                            createdAt = post.created_at,
                             onUpvote = { },
                             onDownvote = { },
                         )
