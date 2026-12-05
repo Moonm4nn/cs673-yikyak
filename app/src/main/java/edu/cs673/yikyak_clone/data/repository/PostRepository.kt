@@ -21,7 +21,6 @@ import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
 import java.io.ByteArrayOutputStream
 import java.util.UUID
-import android.util.Log
 
 /*
 Repository layer for post operations (keeps Data separate from UI)
@@ -72,9 +71,7 @@ class SupabasePostRepository(
         startDateTime: String?,
         endDateTime: String?,
     ): Result<Unit> = runCatching {
-        Log.d(TAG, "createPost: $imageUri")
         val imagePath = imageUri?.let { uploadImage(it) }
-        Log.d(TAG, "createPost: $imagePath")
         supabase.postgrest.rpc(
             function = "create_post",
             parameters = buildJsonObject {
@@ -92,7 +89,6 @@ class SupabasePostRepository(
     }
 
     private suspend fun uploadImage(uri: Uri): String {
-        Log.d(TAG, "Running uploadImage...")
         val context = requireNotNull(appContext) { "A Context is required to upload images" }
         val bytes = withContext(Dispatchers.IO) { compressToJpeg(context, uri) }
 
@@ -102,7 +98,6 @@ class SupabasePostRepository(
             contentType = ContentType.Image.JPEG
             upsert = false
         }
-        Log.d(TAG, "uploadImage: $path")
         return path
     }
 
@@ -146,9 +141,7 @@ class SupabasePostRepository(
 }
 
 private fun compressToJpeg(context: Context, uri: Uri, maxSide: Int = 1080, quality: Int = 85): ByteArray {
-    Log.d("SupabasePostRepository", "Running compressToJpeg...")
     val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
-        Log.d("SupabasePostRepository", "Running compressToJpeg: SDK >= 28")
         val source = ImageDecoder.createSource(context.contentResolver, uri)
         ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -162,7 +155,6 @@ private fun compressToJpeg(context: Context, uri: Uri, maxSide: Int = 1080, qual
             }
         }
     } else {
-        Log.d("SupabasePostRepository", "Running compressToJpeg: SDK < 28")
         val decoded = context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }
         val longest = maxOf(decoded.width, decoded.height)
         if (longest > maxSide) {

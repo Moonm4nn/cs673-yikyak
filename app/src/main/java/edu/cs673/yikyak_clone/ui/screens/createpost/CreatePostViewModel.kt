@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
-import android.util.Log
 
 
 //Holds UI state, input validation, and calls repository to create posts
@@ -45,8 +44,6 @@ class CreatePostViewModel(
     private val channelId: String? = null
 ) : ViewModel() {
 
-    val TAG = "CreatePostViewModel"
-
     var uiState by mutableStateOf(CreatePostUiState())
         private set
 
@@ -73,7 +70,7 @@ class CreatePostViewModel(
 
             is CreatePostUiAction.SetImage -> {
                 uiState = uiState.copy(imageUri = action.uri, errorMessage = null)
-                Log.d(TAG, "SetImage: ${uiState.imageUri}")
+
             }
             is CreatePostUiAction.RemoveImage -> {
                 uiState = uiState.copy(imageUri = null)
@@ -129,13 +126,12 @@ class CreatePostViewModel(
                     errorMessage = null,
                 )
 
-                Log.d(TAG, "CreatePost: ${uiState.imageUri}")
                 viewModelScope.launch {
                     val result = postRepository.createPost(
                         postContent = content,
                         latitude = lat,
                         longitude = lng,
-                        imageUri = action.imageUri,
+                        imageUri = uiState.imageUri,
                         channelId = channelId,
                         postType = uiState.postType,
                         startDateTime = uiState.eventStartDateTime,
