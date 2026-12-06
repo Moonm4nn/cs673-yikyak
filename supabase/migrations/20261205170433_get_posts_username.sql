@@ -83,4 +83,61 @@ grant execute on function public.get_posts_within_radius(
     double precision, double precision, double precision, uuid, integer, integer, boolean
 ) to authenticated;
 
+drop function if exists public.get_user_posts(uuid);
+
+create function public.get_user_posts(
+    p_user_id uuid
+)
+returns table (
+    id uuid,
+    user_id uuid,
+    username text,
+    content text,
+    post_type text,
+    location extensions.geography,
+    score integer,
+    comment_count integer,
+    is_removed boolean,
+    created_at timestamptz,
+    my_vote smallint,
+    event_start_at timestamptz,
+    event_end_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public, extensions
+as $function$
+    select
+        p.id,
+        p.user_id,
+        pr.username,
+        p.content,
+        p.post_type,
+        p.location,
+        p.score,
+        p.comment_count,
+        p.is_removed,
+        p.created_at,
+        coalesce(v.value, 0)::smallint as my_vote,
+        e.event_start_at,
+        e.event_end_at
+    from public.posts p
+    left join public.profiles pr
+           on pr.id = p.user_id
+    left join public.votes v
+           on v.target_type = 'post'
+          and v.target_id = p.id
+          and v.user_id = auth.uid()
+    left join public.events e
+          on e.post_id = p.id
+    where p.user_id = p_user_id
+      and not p.is_removed
+    order by p.created_at desc;
+$function$;
+
+revoke execute on function public.get_user_posts(uuid) from public, anon;
+
+grant execute on function public.get_user_posts(uuid) to authenticated;
+
 notify pgrst, 'reload schema';

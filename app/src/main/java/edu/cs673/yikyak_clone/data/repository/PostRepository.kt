@@ -4,6 +4,7 @@ import android.net.Uri
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
 import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
 
 import kotlinx.serialization.json.buildJsonObject
@@ -36,6 +37,10 @@ interface PostRepository {
         channelId: String? = null,
     ): List<SocialPost>
 
+    suspend fun getUserPosts(
+        userId: String
+    ): List<SocialPost>
+
     suspend fun getPost(
         postId: String
     ): Result<SocialPost>
@@ -64,8 +69,12 @@ class SupabasePostRepository(
                 put("p_lng", longitude)
                 put("p_channel_id", channelId)
                 put("p_post_type", postType)
-                if (startDateTime != null) put("p_event_start_at", startDateTime)
-                if (endDateTime != null) put("p_event_end_at", endDateTime)
+                if (!startDateTime.isNullOrBlank() && startDateTime != "null") {
+                    put("p_event_start_at", startDateTime)
+                }
+                if (!endDateTime.isNullOrBlank() && endDateTime != "null") {
+                    put("p_event_end_at", endDateTime)
+                }
             }
         )
     }
@@ -99,6 +108,16 @@ class SupabasePostRepository(
 
 
         // Convert the JSON array to a list of posts and return it
+        return jsonArrayResult.decodeList<SocialPost>()
+    }
+
+    override suspend fun getUserPosts(userId: String): List<SocialPost> {
+        val jsonArrayResult = supabase.postgrest.rpc(
+            function = "get_user_posts",
+            parameters = buildJsonObject {
+                put("p_user_id", userId)
+            }
+        )
         return jsonArrayResult.decodeList<SocialPost>()
     }
 

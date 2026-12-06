@@ -58,6 +58,7 @@ import android.content.Intent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
+import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
 
 import edu.cs673.yikyak_clone.ui.screens.settings.SettingsViewModel
 
@@ -97,6 +98,10 @@ fun AppNavigation() {
         SupabaseAuthRepository(SupabaseClientProvider.client)
     }
 
+    val postRepository = remember {
+        SupabasePostRepository(SupabaseClientProvider.client)
+    }
+
     val accountCreationViewModel: AccountCreationViewModel =
         viewModel(
             factory = remember(userRepository) {
@@ -125,7 +130,7 @@ fun AppNavigation() {
 
     val userSessionViewModel: UserSessionViewModel =
         viewModel(
-            factory = remember(userRepository) {
+            factory = remember(userRepository, postRepository) {
                 object : ViewModelProvider.Factory {
                     override fun <T : ViewModel> create(
                         modelClass: Class<T>
@@ -137,7 +142,8 @@ fun AppNavigation() {
                         ) {
                             @Suppress("UNCHECKED_CAST")
                             return UserSessionViewModel(
-                                userRepository
+                                userRepository,
+                                postRepository
                             ) as T
                         }
 
