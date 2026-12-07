@@ -67,19 +67,11 @@ fun SocialPostCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Keep your existing avatar and username UI here.
-                // Polls are anonymous: no name, and no button to block the author
-                if (postType == "poll") {
+                Button(onClick = onUsernameClick) {
                     Text(
-                        text = "Anonymous",
+                        text = username,
                         fontWeight = FontWeight.Bold
                     )
-                } else {
-                    Button(onClick = onUsernameClick) {
-                        Text(
-                            text = username,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
                 TextButton(onClick = onReportClick) {
                     Text("Report")
