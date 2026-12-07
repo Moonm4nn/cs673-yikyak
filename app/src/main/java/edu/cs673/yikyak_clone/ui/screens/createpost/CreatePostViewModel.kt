@@ -134,8 +134,8 @@ class CreatePostViewModel(
                         imageUri = uiState.imageUri,
                         channelId = channelId,
                         postType = uiState.postType,
-                        startDateTime = if (uiState.postType == "event") uiState.eventStartDateTime.takeIf { it.isNotBlank() } else null,
-                        endDateTime = if (uiState.postType == "event") uiState.eventEndDateTime.takeIf { it.isNotBlank() } else null,
+                        startDateTime = if (uiState.postType == "event") uiState.eventStartDateTime?.takeIf { it.isNotBlank() } else null,
+                        endDateTime = if (uiState.postType == "event") uiState.eventEndDateTime?.takeIf { it.isNotBlank() } else null,
                     )
 
                     uiState = if (result.isSuccess) {

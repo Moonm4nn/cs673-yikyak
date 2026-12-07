@@ -77,8 +77,7 @@ fun ProfileScreen(
                 SocialPostCard(
                     userId = post.user_id,
                     username = post.username,
-                    //avatarUrl = post.avatarUrl,
-                    //postImageUrl = post.postImageUrl,
+                    imagePath = post.imagePath,
                     content = post.content,
                     latitude = post.latitude,
                     longitude = post.longitude,

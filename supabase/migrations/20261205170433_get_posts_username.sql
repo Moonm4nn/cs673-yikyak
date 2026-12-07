@@ -24,7 +24,8 @@ returns table (
     created_at timestamptz,
     my_vote smallint,
     event_start_at timestamptz,
-    event_end_at timestamptz
+    event_end_at timestamptz,
+    image_path text
 )
 language sql
 stable
@@ -44,7 +45,8 @@ as $function$
         p.created_at,
         coalesce(v.value, 0)::smallint as my_vote,
         e.event_start_at,
-        e.event_end_at
+        e.event_end_at,
+        p.image_path
     from public.posts p
     left join public.profiles pr
            on pr.id = p.user_id
@@ -101,7 +103,8 @@ returns table (
     created_at timestamptz,
     my_vote smallint,
     event_start_at timestamptz,
-    event_end_at timestamptz
+    event_end_at timestamptz,
+    image_path text
 )
 language sql
 stable
@@ -121,7 +124,8 @@ as $function$
         p.created_at,
         coalesce(v.value, 0)::smallint as my_vote,
         e.event_start_at,
-        e.event_end_at
+        e.event_end_at,
+        p.image_path
     from public.posts p
     left join public.profiles pr
            on pr.id = p.user_id
