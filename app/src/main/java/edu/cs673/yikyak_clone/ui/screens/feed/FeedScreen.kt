@@ -377,6 +377,7 @@ fun SocialPostItem(
     SocialPostCard(
         userId = post.user_id,
         username = post.username,
+        imagePath = post.imagePath,
         content = post.content,
         latitude = post.latitude,
         longitude = post.longitude,

@@ -3,6 +3,7 @@ package edu.cs673.yikyak_clone.ui.components
 import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.ui.theme.UpvoteGreen
 import edu.cs673.yikyak_clone.ui.theme.DownvoteRed
+import edu.cs673.yikyak_clone.data.postImageUrl
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -13,8 +14,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 // import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import edu.cs673.yikyak_clone.data.util.instantToText
 import kotlinx.datetime.Instant
+
 
 
 
@@ -23,7 +28,7 @@ fun SocialPostCard(
     userId: String,
     username: String,
     // avatarUrl: String,
-    // postImageUrl: String?,
+    imagePath: String? = null,
     content: String,
     latitude: Double,
     longitude: Double,
@@ -69,16 +74,14 @@ fun SocialPostCard(
                 }
             }
 
-            /*if (!postImageUrl.isNullOrBlank()) {
-                /*AsyncImage(
-                    model = postImageUrl,
+            if (imagePath != null) {
+                AsyncImage(
+                    model = postImageUrl(imagePath),
                     contentDescription = "Post image",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 400.dp),
-                    contentScale = ContentScale.Crop
-                )*/
-            }*/
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp)
+                )
+            }
 
             Column(Modifier.padding(12.dp)) {
                 Text(text = content)
