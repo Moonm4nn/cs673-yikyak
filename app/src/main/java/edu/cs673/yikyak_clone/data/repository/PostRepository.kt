@@ -1,13 +1,26 @@
 package edu.cs673.yikyak_clone.data.repository
 
+import android.content.Context
 import android.net.Uri
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
 import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.os.Build
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
+import java.io.ByteArrayOutputStream
+import java.util.UUID
 
 /*
 Repository layer for post operations (keeps Data separate from UI)
@@ -42,8 +55,12 @@ interface PostRepository {
 }
 
 class SupabasePostRepository(
-    private val supabase: SupabaseClient = SupabaseClientProvider.client
+    private val supabase: SupabaseClient = SupabaseClientProvider.client,
+    private val appContext: Context? = null
 ) : PostRepository {
+
+    val TAG = "SupabasePostRepository"
+
     override suspend fun createPost(
         postContent: String,
         latitude: Double,
@@ -54,6 +71,7 @@ class SupabasePostRepository(
         startDateTime: String?,
         endDateTime: String?,
     ): Result<Unit> = runCatching {
+        val imagePath = imageUri?.let { uploadImage(it) }
         supabase.postgrest.rpc(
             function = "create_post",
             parameters = buildJsonObject {
@@ -64,8 +82,23 @@ class SupabasePostRepository(
                 put("p_post_type", postType)
                 if (startDateTime != null) put("p_event_start_at", startDateTime)
                 if (endDateTime != null) put("p_event_end_at", endDateTime)
+                put("p_image_path", imagePath)
+
             }
         )
+    }
+
+    private suspend fun uploadImage(uri: Uri): String {
+        val context = requireNotNull(appContext) { "A Context is required to upload images" }
+        val bytes = withContext(Dispatchers.IO) { compressToJpeg(context, uri) }
+
+
+        val path = "${UUID.randomUUID()}.jpg"
+        supabase.storage.from("post-images").upload(path, bytes) {
+            contentType = ContentType.Image.JPEG
+            upsert = false
+        }
+        return path
     }
 
     // Gets a single page worth of posts
@@ -105,4 +138,29 @@ class SupabasePostRepository(
             filter { eq("id", postId) }
         }.decodeSingle<SocialPost>()
     }
+}
+
+private fun compressToJpeg(context: Context, uri: Uri, maxSide: Int = 1080, quality: Int = 85): ByteArray {
+    val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > maxSide) {
+                val scale = maxSide.toFloat() / longest
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt(),
+                    (info.size.height * scale).toInt()
+                )
+            }
+        }
+    } else {
+        val decoded = context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }
+        val longest = maxOf(decoded.width, decoded.height)
+        if (longest > maxSide) {
+            val scale = maxSide.toFloat() / longest
+            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
+        } else decoded
+    }
+    return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
 }

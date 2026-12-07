@@ -19,5 +19,6 @@ data class SocialPost(
     val event_start_at: Instant? = null,
     val event_end_at: Instant? = null,
     val is_removed: Boolean = false,
-    val created_at: Instant
+    val created_at: Instant,
+    @SerialName("image_path") val imagePath: String? = null
 )
