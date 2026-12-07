@@ -49,7 +49,10 @@ class FeedViewModelTest {
         score = score,
         comment_count = 0,
         is_removed = false,
-        created_at = Instant.parse("2026-06-01T12:00:00Z")
+        created_at = Instant.parse("2026-06-01T12:00:00Z"),
+        username = "Username",
+        event_start_at = null,
+        event_end_at = null
     )
 
     private fun createLoadedViewModel(
