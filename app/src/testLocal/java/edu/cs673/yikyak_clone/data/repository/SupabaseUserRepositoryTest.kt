@@ -1,6 +1,7 @@
 package edu.cs673.yikyak_clone.data.repository
 
 import edu.cs673.yikyak_clone.data.remote.SupabaseClientProviderTest
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -125,6 +126,8 @@ class SupabaseUserRepositoryTest {
         val unknownId = UUID.randomUUID().toString()
 
         assertNotEquals(userId, unknownId)
-        assertNull(repository.getUser(unknownId))
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { repository.getUser(unknownId) }
+        }
     }
 }

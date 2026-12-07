@@ -1,5 +1,8 @@
 package edu.cs673.yikyak_clone.ui.screens.createpost
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,9 +10,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -37,6 +44,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import coil3.compose.AsyncImage
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import edu.cs673.yikyak_clone.data.getCurrentLocation
@@ -45,26 +59,41 @@ import edu.cs673.yikyak_clone.data.util.combineDateTime
 import edu.cs673.yikyak_clone.data.util.timestampToText
 import java.util.Calendar
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
+import edu.cs673.yikyak_clone.R
 
 private const val MAX_POST_LENGTH = 200
 
 @Composable
 fun CreatePostScreen(
     modifier: Modifier = Modifier,
+    userSessionViewModel: UserSessionViewModel? = null,
     channelId: String? = null,
     channelName: String? = null,
     onBackClick: () -> Unit = {},
     onPostSuccess: () -> Unit = {}
 ) {
-    val repository = remember { SupabasePostRepository() }
+    val context = LocalContext.current
+    val repository = remember { SupabasePostRepository(appContext = context.applicationContext) }
     val viewModel = remember (channelId) { CreatePostViewModel(repository, channelId) }
     val uiState = viewModel.uiState
-    val context = LocalContext.current
     val postTypeExpanded = remember { mutableStateOf(false) }
     val postTypeOptions = listOf("Post", "Event")
     val postTypeSelectedOption = remember { mutableIntStateOf(0) }
     val displayName = if (channelId == null) "Nearby" else (channelName ?: "Channel")
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) viewModel.onUiAction(CreatePostUiAction.SetImage(uri))
+    }
 
+    val sharedLat = userSessionViewModel?.latitude?.collectAsStateWithLifecycle()?.value
+    val sharedLng = userSessionViewModel?.longitude?.collectAsStateWithLifecycle()?.value
+
+    LaunchedEffect(sharedLat, sharedLng) {
+        if (sharedLat != null && sharedLng != null) {
+            viewModel.onUiAction(CreatePostUiAction.UpdateLocation(sharedLat, sharedLng))
+        }
+    }
 
     LaunchedEffect(uiState.postCreated) {
         if (uiState.postCreated) {
@@ -106,9 +135,17 @@ fun CreatePostScreen(
                     )
                     Button(
                         onClick = {
-                            getCurrentLocation(context) { lat, lon ->
+                            val lat = sharedLat ?: uiState.latitude
+                            val lon = sharedLng ?: uiState.longitude
+                            if (lat != null && lon != null) {
                                 viewModel.onUiAction(CreatePostUiAction.UpdateLocation(lat, lon))
                                 viewModel.onUiAction(CreatePostUiAction.CreatePost())
+                            } else {
+                                getCurrentLocation(context) { fetchedLat, fetchedLon ->
+                                    userSessionViewModel?.updateLocation(fetchedLat, fetchedLon)
+                                    viewModel.onUiAction(CreatePostUiAction.UpdateLocation(fetchedLat, fetchedLon))
+                                    viewModel.onUiAction(CreatePostUiAction.CreatePost())
+                                }
                             }
                         },
                             enabled =
@@ -120,8 +157,8 @@ fun CreatePostScreen(
                                 (postTypeSelectedOption.intValue == 1 &&
                                         uiState.postContent.isNotBlank() &&
                                         uiState.postContent.length <= MAX_POST_LENGTH &&
-                                        uiState.eventStartDateTime.isNotBlank() &&
-                                        uiState.eventEndDateTime.isNotBlank() &&
+                                        (!uiState.eventStartDateTime.isNullOrBlank()) &&
+                                        (!uiState.eventEndDateTime.isNullOrBlank()) &&
                                         // TODO: Add conditional for new event (end time is after start time)
                                         //uiState.eventStartDateTime < uiState.eventEndDateTime &&
                                         !uiState.isLoading),
@@ -136,6 +173,36 @@ fun CreatePostScreen(
                         } else {
                             Text("Post")
                         }
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding(),
+                tonalElevation = 3.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = {
+                            imagePicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        enabled = !uiState.isLoading
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.post_image_icon),
+                            contentDescription = "Attach image",
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 }
             }
@@ -196,6 +263,27 @@ fun CreatePostScreen(
             // Only appears if post type is event
             if (postTypeSelectedOption.intValue == 1) {
                 TimeScreen(onUiAction = viewModel::onUiAction)
+            }
+
+            uiState.imageUri?.let { uri ->
+                Box(modifier = Modifier.padding(top = 8.dp)) {
+                    AsyncImage(
+                        model = uri,
+                        contentDescription = "Selected image",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    IconButton(
+                        onClick = { viewModel.onUiAction(CreatePostUiAction.RemoveImage) },
+                        enabled = !uiState.isLoading,
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        Text("✕", color = Color.White)
+                    }
+                }
             }
 
             if (!uiState.errorMessage.isNullOrBlank()) {

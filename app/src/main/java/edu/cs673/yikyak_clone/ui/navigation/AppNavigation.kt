@@ -51,13 +51,26 @@ import edu.cs673.yikyak_clone.ui.screens.viewpost.ViewPostScreen
 import edu.cs673.yikyak_clone.ui.session.SessionBootViewModel
 import edu.cs673.yikyak_clone.ui.session.SessionState
 import edu.cs673.yikyak_clone.R
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import edu.cs673.yikyak_clone.data.getCurrentLocation
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
+
+import edu.cs673.yikyak_clone.ui.screens.settings.SettingsViewModel
 
 /** Screens where the bottom navbar and + floating icon are expected*/
 val navbarScreens = listOf(
     Screen.Profile.route,
     Screen.Channels.route,
     Screen.Notifications.route,
-    Screen.Profile.route,
     Screen.Feed.route
 )
 
@@ -77,6 +90,8 @@ private val bottomNavItems = listOf(
 @Preview(showBackground = true)
 @Composable
 fun AppNavigation() {
+    val context = LocalContext.current
+
     val navController = rememberNavController()
 
     val userRepository = remember {
@@ -85,6 +100,10 @@ fun AppNavigation() {
 
     val authRepository = remember {
         SupabaseAuthRepository(SupabaseClientProvider.client)
+    }
+
+    val postRepository = remember {
+        SupabasePostRepository(SupabaseClientProvider.client)
     }
 
     val accountCreationViewModel: AccountCreationViewModel =
@@ -115,7 +134,7 @@ fun AppNavigation() {
 
     val userSessionViewModel: UserSessionViewModel =
         viewModel(
-            factory = remember(userRepository) {
+            factory = remember(userRepository, postRepository) {
                 object : ViewModelProvider.Factory {
                     override fun <T : ViewModel> create(
                         modelClass: Class<T>
@@ -127,7 +146,8 @@ fun AppNavigation() {
                         ) {
                             @Suppress("UNCHECKED_CAST")
                             return UserSessionViewModel(
-                                userRepository
+                                userRepository,
+                                postRepository
                             ) as T
                         }
 
@@ -138,6 +158,27 @@ fun AppNavigation() {
                 }
             }
         )
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            getCurrentLocation(context) { lat, lon ->
+                userSessionViewModel.updateLocation(lat, lon)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        locationPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
 
     val sessionBootViewModelFactory = remember(
         authRepository,
@@ -228,6 +269,7 @@ fun AppNavigation() {
         ) {
             composable(Screen.Feed.route) {
                 FeedScreen(
+                    userSessionViewModel = userSessionViewModel,
                     onPostClick = { postId -> navController.navigate(Screen.ViewPost.createRoute(postId)) },
                     onCreatePostClick = { channelId, channelName ->
                         navController.navigate(Screen.CreatePost.createRoute(channelId, channelName))
@@ -270,6 +312,7 @@ fun AppNavigation() {
                 )
             ) { entry ->
                 CreatePostScreen(
+                    userSessionViewModel = userSessionViewModel,
                     channelId = entry.arguments?.getString("channelId"),
                     channelName = entry.arguments?.getString("channelName"),
                     onBackClick = {
@@ -302,26 +345,86 @@ fun AppNavigation() {
                     onNavigateToSettings = {
                         navController.navigate(Screen.Settings.route)
                     },
-                    onNavigateToEditProfile = {
-                        navController.navigate(Screen.EditProfile.route)
-                    },
                     viewModel = userSessionViewModel
                 )
             }
 
+
             composable(Screen.Settings.route) {
+
+                val settingsViewModel: SettingsViewModel =
+                    viewModel(
+
+                        factory = remember(authRepository, userRepository) {
+
+                            object : ViewModelProvider.Factory {
+
+                                override fun <T : ViewModel> create(
+                                    modelClass: Class<T>
+                                ): T {
+
+                                    if (
+                                        modelClass.isAssignableFrom(
+                                            SettingsViewModel::class.java
+                                        )
+                                    ) {
+
+                                        @Suppress("UNCHECKED_CAST")
+                                        return SettingsViewModel(
+                                            authRepository,
+                                            userRepository
+                                        ) as T
+                                    }
+
+                                    throw IllegalArgumentException(
+                                        "Unknown ViewModel class"
+                                    )
+                                }
+                            }
+                        }
+                    )
+
                 SettingsScreen(
+
+                    viewModel = settingsViewModel,
+
                     onBackClick = {
                         navController.popBackStack()
+                    },
+
+                    onNavigateToEditProfile = {
+                        navController.navigate(
+                            Screen.EditProfile.route
+                        )
+                    },
+
+                    onAccountDeleted = {
+
+                        val activity = context.findActivity()
+                            ?: error("Unable to restart application")
+
+                        val intent = Intent(
+                            activity,
+                            activity.javaClass
+                        ).apply {
+
+                            flags =
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+
+                        activity.startActivity(intent)
                     }
                 )
             }
+
 
             composable(Screen.EditProfile.route) {
                 EditProfileScreen(
                     onBackClick = {
                         navController.popBackStack()
-                    }
+                    },
+                    viewModel = userSessionViewModel
                 )
             }
 
@@ -396,5 +499,18 @@ fun AppNavigation() {
                 }
             }
         }
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+
+    return when (this) {
+
+        is Activity -> this
+
+        is ContextWrapper ->
+            baseContext.findActivity()
+
+        else -> null
     }
 }

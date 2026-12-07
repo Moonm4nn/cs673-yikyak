@@ -20,9 +20,10 @@ data class CreatePostUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val postCreated: Boolean = false,
+    val imageUri: Uri? = null,
     val postType: String = "post",
-    val eventStartDateTime: String = "",
-    val eventEndDateTime: String = "",
+    val eventStartDateTime: String? = null,
+    val eventEndDateTime: String? = null,
 
 )
 
@@ -33,6 +34,8 @@ sealed interface CreatePostUiAction {
     data class UpdatePostEventStartDateTime(val start: String) : CreatePostUiAction
     data class UpdatePostEventEndDateTime(val end: String) : CreatePostUiAction
     data class CreatePost(val imageUri: Uri? = null) : CreatePostUiAction
+    data class SetImage(val uri: Uri) : CreatePostUiAction
+    object RemoveImage : CreatePostUiAction
     object LocationFailed : CreatePostUiAction
 }
 
@@ -40,6 +43,7 @@ class CreatePostViewModel(
     private val postRepository: PostRepository,
     private val channelId: String? = null
 ) : ViewModel() {
+
     var uiState by mutableStateOf(CreatePostUiState())
         private set
 
@@ -63,6 +67,15 @@ class CreatePostViewModel(
                     errorMessage = null
                 )
             }
+
+            is CreatePostUiAction.SetImage -> {
+                uiState = uiState.copy(imageUri = action.uri, errorMessage = null)
+
+            }
+            is CreatePostUiAction.RemoveImage -> {
+                uiState = uiState.copy(imageUri = null)
+            }
+
             is CreatePostUiAction.UpdatePostType -> {
                 uiState = uiState.copy(
                     postType = action.type,
@@ -118,11 +131,11 @@ class CreatePostViewModel(
                         postContent = content,
                         latitude = lat,
                         longitude = lng,
-                        imageUri = action.imageUri,
+                        imageUri = uiState.imageUri,
                         channelId = channelId,
                         postType = uiState.postType,
-                        startDateTime = uiState.eventStartDateTime,
-                        endDateTime = uiState.eventEndDateTime
+                        startDateTime = if (uiState.postType == "event") uiState.eventStartDateTime?.takeIf { it.isNotBlank() } else null,
+                        endDateTime = if (uiState.postType == "event") uiState.eventEndDateTime?.takeIf { it.isNotBlank() } else null,
                     )
 
                     uiState = if (result.isSuccess) {

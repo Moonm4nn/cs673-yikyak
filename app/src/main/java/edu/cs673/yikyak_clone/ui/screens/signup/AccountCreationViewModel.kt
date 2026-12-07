@@ -37,8 +37,9 @@ class AccountCreationViewModel(
 
             try {
                 //check for userID or make one
-                val userId = authRepository.currentUserId()
-                    ?: authRepository.signInAnonymously()
+                val userId = authRepository.ensureAnonymousSession()
+
+                userRepository.ensureProfile(userId)
 
                 val result = userRepository.completeOnboarding(
                     userId = userId,
