@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.createpost
 
+import edu.cs673.yikyak_clone.data.repository.FakePollRepository
 import edu.cs673.yikyak_clone.data.repository.FakePostRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,7 +34,7 @@ class CreatePostViewModelTest {
     @Test
     fun `blank content shows validation error and does not call repository`() = runTest {
         val repository = FakePostRepository()
-        val viewModel = CreatePostViewModel(repository)
+        val viewModel = CreatePostViewModel(repository, pollRepository = FakePollRepository())
 
         viewModel.onUiAction(CreatePostUiAction.UpdatePostContent("   "))
         viewModel.onUiAction(CreatePostUiAction.UpdateLocation(37.421, -122.084))
@@ -47,7 +48,7 @@ class CreatePostViewModelTest {
     @Test
     fun `valid content calls repository and marks post created`() = runTest {
         val repository = FakePostRepository()
-        val viewModel = CreatePostViewModel(repository)
+        val viewModel = CreatePostViewModel(repository, pollRepository = FakePollRepository())
 
         viewModel.onUiAction(CreatePostUiAction.UpdatePostContent("Testing testing"))
         viewModel.onUiAction(CreatePostUiAction.UpdateLocation(37.421, -122.084))
@@ -64,7 +65,7 @@ class CreatePostViewModelTest {
     @Test
     fun `too long content shows validation error`() = runTest {
         val repository = FakePostRepository()
-        val viewModel = CreatePostViewModel(repository)
+        val viewModel = CreatePostViewModel(repository, pollRepository = FakePollRepository())
 
         val tooLongText = "a".repeat(201)
         viewModel.onUiAction(CreatePostUiAction.UpdatePostContent(tooLongText))
@@ -80,7 +81,7 @@ class CreatePostViewModelTest {
         val repository = FakePostRepository(
             result = Result.failure(Exception("Network error"))
         )
-        val viewModel = CreatePostViewModel(repository)
+        val viewModel = CreatePostViewModel(repository, pollRepository = FakePollRepository())
 
         viewModel.onUiAction(CreatePostUiAction.UpdatePostContent("Test post"))
         viewModel.onUiAction(CreatePostUiAction.UpdateLocation(37.421, -122.084))

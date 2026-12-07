@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.createevent
 
+import edu.cs673.yikyak_clone.data.repository.FakePollRepository
 import edu.cs673.yikyak_clone.data.repository.FakePostRepository
 import edu.cs673.yikyak_clone.data.repository.VoteRepository
 import edu.cs673.yikyak_clone.ui.screens.createpost.CreatePostUiAction
@@ -63,7 +64,7 @@ class EventPostsTest {
             filterByVicinityAndExpiration = true
         )
 
-        val createVm = CreatePostViewModel(repo)
+        val createVm = CreatePostViewModel(repo, pollRepository = FakePollRepository())
         createVm.onUiAction(CreatePostUiAction.UpdatePostType("event"))
         createVm.onUiAction(CreatePostUiAction.UpdateLocation(eventLat, eventLng))
         createVm.onUiAction(CreatePostUiAction.UpdatePostContent("Festive Final Celebration"))
