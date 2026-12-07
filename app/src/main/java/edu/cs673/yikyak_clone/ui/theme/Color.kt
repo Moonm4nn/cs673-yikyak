@@ -13,3 +13,7 @@ val Pink40 = Color(0xFF7D5260)
 //Vote Highlights
 val UpvoteGreen = Color(0xFF4CAF50)
 val DownvoteRed = Color(0xFFE57373)
+
+//Trending
+val TrendingBadgeBackground = Color(0xFFFFE3B0)
+val TrendingBadgeText = Color(0xFFFF8F00)
