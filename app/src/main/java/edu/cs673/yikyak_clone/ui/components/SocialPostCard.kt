@@ -8,6 +8,7 @@ import edu.cs673.yikyak_clone.data.postImageUrl
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ fun SocialPostCard(
     eventStartTime: Instant? = null,
     eventEndTime: Instant? = null,
     pollOptions: List<PollOption>? = null,
+    onPollOptionClick: (String) -> Unit = {},
     onUsernameClick: () -> Unit = {},
     onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit = {},
@@ -103,7 +105,7 @@ fun SocialPostCard(
                 }
             }
             if (postType == "poll" && pollOptions != null) {
-                PollSection(options = pollOptions)
+                PollSection(options = pollOptions, onOptionClick = onPollOptionClick)
             }
             Row(
                 modifier = Modifier
@@ -146,14 +148,18 @@ fun SocialPostCard(
 }
 
 @Composable
-private fun PollSection(options: List<PollOption>) {
+private fun PollSection(options: List<PollOption>, onOptionClick: (String) -> Unit) {
     val totalVotes = options.sumOf { it.voteCount }
     Column(
         modifier = Modifier.padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
-            PollOptionRow(option = option, totalVotes = totalVotes)
+            PollOptionRow(
+                option = option,
+                totalVotes = totalVotes,
+                onClick = { onOptionClick(option.optionId) },
+            )
         }
         Text(
             text = if (totalVotes == 1) "1 vote" else "$totalVotes votes",
@@ -164,14 +170,14 @@ private fun PollSection(options: List<PollOption>) {
 }
 
 @Composable
-private fun PollOptionRow(option: PollOption, totalVotes: Int) {
+private fun PollOptionRow(option: PollOption, totalVotes: Int, onClick: () -> Unit) {
     val fraction = if (totalVotes == 0) 0f else option.voteCount.toFloat() / totalVotes
     val highlight = if (option.isMyChoice) {
         MaterialTheme.colorScheme.primary
     } else {
         LocalContentColor.current
     }
-    Column {
+    Column(modifier = Modifier.clickable { onClick() }) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = if (option.isMyChoice) "✓ ${option.label}" else option.label,

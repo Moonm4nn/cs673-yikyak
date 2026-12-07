@@ -87,6 +87,19 @@ class FeedViewModel(
         }
     }
 
+    // Vote on a poll option, then reload that poll so the counts and ✓ update
+    fun onPollVote(postId: String, optionId: String) {
+        viewModelScope.launch {
+            pollRepository.castPollVote(postId, optionId)
+                .onSuccess { loadPoll(postId) }
+                .onFailure {
+                    uiState = uiState.copy(
+                        errorMessage = "Couldn't register your vote. Please try again."
+                    )
+                }
+        }
+    }
+
     private fun updatePost(postId: String, transform: (SocialPost) -> SocialPost) {
         uiState = uiState.copy(
             posts = uiState.posts.map { if (it.id == postId) transform(it) else it }
