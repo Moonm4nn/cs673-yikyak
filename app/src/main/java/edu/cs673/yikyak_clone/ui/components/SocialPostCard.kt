@@ -1,6 +1,7 @@
 package edu.cs673.yikyak_clone.ui.components
 
 import edu.cs673.yikyak_clone.R
+import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.ui.theme.UpvoteGreen
 import edu.cs673.yikyak_clone.ui.theme.DownvoteRed
 import edu.cs673.yikyak_clone.data.postImageUrl
@@ -40,6 +41,7 @@ fun SocialPostCard(
     postType: String,
     eventStartTime: Instant? = null,
     eventEndTime: Instant? = null,
+    pollOptions: List<PollOption>? = null,
     onUsernameClick: () -> Unit = {},
     onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit = {},
@@ -63,11 +65,19 @@ fun SocialPostCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Keep your existing avatar and username UI here.
-                Button(onClick = onUsernameClick) {
+                // Polls are anonymous: no name, and no button to block the author
+                if (postType == "poll") {
                     Text(
-                        text = username,
+                        text = "Anonymous",
                         fontWeight = FontWeight.Bold
                     )
+                } else {
+                    Button(onClick = onUsernameClick) {
+                        Text(
+                            text = username,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
                 TextButton(onClick = onReportClick) {
                     Text("Report")
@@ -91,6 +101,9 @@ fun SocialPostCard(
                 Column(Modifier.padding(12.dp)) {
                     Text("Start at ${instantToText(eventStartTime)}\nEnd at ${instantToText(eventEndTime)}")
                 }
+            }
+            if (postType == "poll" && pollOptions != null) {
+                PollSection(options = pollOptions)
             }
             Row(
                 modifier = Modifier
@@ -129,5 +142,52 @@ fun SocialPostCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PollSection(options: List<PollOption>) {
+    val totalVotes = options.sumOf { it.voteCount }
+    Column(
+        modifier = Modifier.padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            PollOptionRow(option = option, totalVotes = totalVotes)
+        }
+        Text(
+            text = if (totalVotes == 1) "1 vote" else "$totalVotes votes",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PollOptionRow(option: PollOption, totalVotes: Int) {
+    val fraction = if (totalVotes == 0) 0f else option.voteCount.toFloat() / totalVotes
+    val highlight = if (option.isMyChoice) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        LocalContentColor.current
+    }
+    Column {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = if (option.isMyChoice) "✓ ${option.label}" else option.label,
+                color = highlight,
+                fontWeight = if (option.isMyChoice) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.weight(1f),
+            )
+            Text(text = "${option.voteCount}", color = highlight)
+        }
+        LinearProgressIndicator(
+            progress = { fraction },
+            color = highlight,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .height(6.dp),
+        )
     }
 }

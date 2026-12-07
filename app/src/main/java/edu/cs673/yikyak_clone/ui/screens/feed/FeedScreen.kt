@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -300,6 +301,7 @@ private fun FeedContent(
                     items(uiState.posts, key = { it.id }) { post ->
                         SocialPostItem(
                             post = post,
+                            pollOptions = uiState.pollOptions[post.id],
                             onUsernameClick = {
                                 viewModel.onUiAction(FeedUiAction.RequestBlockUser(post))
                             },
@@ -376,7 +378,8 @@ fun SocialPostItem(
     onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit,
     onUpvote: () -> Unit = {},
-    onDownvote: () -> Unit = {}
+    onDownvote: () -> Unit = {},
+    pollOptions: List<PollOption>? = null,
     ) {
     SocialPostCard(
         userId = post.user_id,
@@ -393,6 +396,7 @@ fun SocialPostItem(
         postType = post.post_type,
         eventStartTime = post.event_start_at,
         eventEndTime = post.event_end_at,
+        pollOptions = pollOptions,
         onUsernameClick = onUsernameClick,
         onReportClick = onReportClick,
         onCommentsClick = onCommentsClick,
