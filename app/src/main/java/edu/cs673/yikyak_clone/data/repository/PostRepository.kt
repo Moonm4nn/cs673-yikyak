@@ -46,6 +46,12 @@ interface PostRepository {
     ): Result<SocialPost>
 
     suspend fun blockUser(blockedUserId: String)
+
+    suspend fun reportContent(
+        targetType: String,
+        targetId: String,
+        reason: String
+    )
 }
 
 class SupabasePostRepository(
@@ -132,6 +138,21 @@ class SupabasePostRepository(
             function = "block_user",
             parameters = buildJsonObject {
                 put("p_blocked_user_id", blockedUserId)
+            }
+        )
+    }
+
+    override suspend fun reportContent(
+        targetType: String,
+        targetId: String,
+        reason: String
+    ) {
+        supabase.postgrest.rpc(
+            function = "report_content",
+            parameters = buildJsonObject {
+                put("p_target_type", targetType)
+                put("p_target_id", targetId)
+                put("p_reason", reason)
             }
         )
     }

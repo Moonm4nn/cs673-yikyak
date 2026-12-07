@@ -53,6 +53,8 @@ import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.material3.AlertDialog
+import android.widget.Toast
+import edu.cs673.yikyak_clone.ui.components.ReportDialog
 
 @Composable
 fun FeedScreen(
@@ -205,6 +207,8 @@ private fun FeedContent(
     val uiState = viewModel.uiState
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var postToReport by remember { mutableStateOf<SocialPost?>(null) }
 
     // Get user's location and trigger initial load when feed opens
     LaunchedEffect(latitude, longitude) {
@@ -295,6 +299,9 @@ private fun FeedContent(
                             onUsernameClick = {
                                 viewModel.onUiAction(FeedUiAction.RequestBlockUser(post))
                             },
+                            onReportClick = {
+                                postToReport = post
+                            },
                             onCommentsClick = { onPostClick(post.id) },
                             onUpvote = { viewModel.onVote(post.id, 1) },
                             onDownvote = { viewModel.onVote(post.id, -1) }
@@ -331,6 +338,30 @@ private fun FeedContent(
             }
         )
     }
+
+    postToReport?.let { targetPost ->
+        ReportDialog(
+            title = "Report Post",
+            onConfirmReport = { reason ->
+                scope.launch {
+                    runCatching {
+                        postRepository.reportContent(
+                            targetType = "post",
+                            targetId = targetPost.id,
+                            reason = reason
+                        )
+                    }.onSuccess {
+                        Toast.makeText(context, "Post reported", Toast.LENGTH_SHORT).show()
+                    }.onFailure { e ->
+                        Toast.makeText(context, e.message ?: "Failed to report post", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onDismiss = {
+                postToReport = null
+            }
+        )
+    }
 }
 
 // Social Post Item
@@ -338,6 +369,7 @@ private fun FeedContent(
 fun SocialPostItem(
     post: SocialPost,
     onUsernameClick: () -> Unit,
+    onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit,
     onUpvote: () -> Unit = {},
     onDownvote: () -> Unit = {}
@@ -357,6 +389,7 @@ fun SocialPostItem(
         eventStartTime = post.event_start_at,
         eventEndTime = post.event_end_at,
         onUsernameClick = onUsernameClick,
+        onReportClick = onReportClick,
         onCommentsClick = onCommentsClick,
         onUpvote = onUpvote,
         onDownvote = onDownvote

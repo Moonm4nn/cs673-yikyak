@@ -55,18 +55,18 @@ as $function$
     left join public.events e
           on e.post_id = p.id
     where not p.is_removed
-      and (p.channel_id is not distinct from p_channel_id)
-      and not exists (
-          select 1
-          from public.user_blocks ub
-          where ub.blocker_id = auth.uid()
-            and ub.blocked_id = p.user_id
-      )
-      and st_dwithin(
+        and (p.channel_id is not distinct from p_channel_id)
+        and not exists (
+            select 1
+            from public.user_blocks ub
+            where ub.blocker_id = auth.uid()
+                and ub.blocked_id = p.user_id
+        )
+        and st_dwithin(
             p.location,
             st_setsrid(st_makepoint(u_lng, u_lat), 4326)::geography,
             rad_km * 1000.0
-          )
+            )
     order by
         case when sort_by_hot then coalesce(p.score, 0) + coalesce(p.comment_count, 0) end desc nulls last,
         case when not sort_by_hot then p.created_at end desc nulls last,

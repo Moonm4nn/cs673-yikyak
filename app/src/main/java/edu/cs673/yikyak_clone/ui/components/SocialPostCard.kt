@@ -36,6 +36,7 @@ fun SocialPostCard(
     eventStartTime: Instant? = null,
     eventEndTime: Instant? = null,
     onUsernameClick: () -> Unit = {},
+    onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit = {},
     onUpvote: () -> Unit,
     onDownvote: () -> Unit,
@@ -53,6 +54,7 @@ fun SocialPostCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Keep your existing avatar and username UI here.
@@ -61,6 +63,9 @@ fun SocialPostCard(
                         text = username,
                         fontWeight = FontWeight.Bold
                     )
+                }
+                TextButton(onClick = onReportClick) {
+                    Text("Report")
                 }
             }
 
