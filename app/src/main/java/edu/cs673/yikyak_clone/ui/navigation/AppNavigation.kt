@@ -61,6 +61,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import edu.cs673.yikyak_clone.data.getCurrentLocation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
 
@@ -93,6 +96,8 @@ fun AppNavigation() {
     val context = LocalContext.current
 
     val navController = rememberNavController()
+
+    var selectedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val userRepository = remember {
         SupabaseUserRepository(SupabaseClientProvider.client)
@@ -270,6 +275,8 @@ fun AppNavigation() {
             composable(Screen.Feed.route) {
                 FeedScreen(
                     userSessionViewModel = userSessionViewModel,
+                    selectedChannelId = selectedChannelId,
+                    onChannelSelected = { selectedChannelId = it },
                     onPostClick = { postId -> navController.navigate(Screen.ViewPost.createRoute(postId)) },
                     onCreatePostClick = { channelId, channelName ->
                         navController.navigate(Screen.CreatePost.createRoute(channelId, channelName))
@@ -323,7 +330,14 @@ fun AppNavigation() {
             }
 
             composable(Screen.Channels.route) {
-                ChannelsScreen()
+                ChannelsScreen(
+                    onChannelClick = { channelId ->
+                        selectedChannelId = channelId
+                        if (!navController.popBackStack(Screen.Feed.route, inclusive = false)) {
+                            navController.navigate(Screen.Feed.route) { launchSingleTop = true }
+                        }
+                    }
+                )
             }
 
             composable(Screen.Notifications.route) {
