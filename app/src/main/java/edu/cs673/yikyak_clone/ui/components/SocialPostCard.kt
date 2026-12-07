@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import edu.cs673.yikyak_clone.data.util.instantToText
-import edu.cs673.yikyak_clone.data.util.timestampToText
 import kotlinx.datetime.Instant
 
 
@@ -26,7 +25,8 @@ import kotlinx.datetime.Instant
 
 @Composable
 fun SocialPostCard(
-    user_id: String,
+    userId: String,
+    username: String,
     // avatarUrl: String,
     imagePath: String? = null,
     content: String,
@@ -34,12 +34,14 @@ fun SocialPostCard(
     longitude: Double,
     score: Int,
     userVote: Int,
-    comment_count: Int,
-    is_removed: Boolean,
-    created_at: Instant,
-    post_type: String,
-    event_start_time: Instant? = null,
-    event_end_time: Instant? = null,
+    commentCount: Int,
+    isRemoved: Boolean,
+    createdAt: Instant,
+    postType: String,
+    eventStartTime: Instant? = null,
+    eventEndTime: Instant? = null,
+    onUsernameClick: () -> Unit = {},
+    onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit = {},
     onUpvote: () -> Unit,
     onDownvote: () -> Unit,
@@ -57,13 +59,19 @@ fun SocialPostCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Keep your existing avatar and username UI here.
-                Text(
-                    text = user_id,
-                    fontWeight = FontWeight.Bold
-                )
+                Button(onClick = onUsernameClick) {
+                    Text(
+                        text = username,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                TextButton(onClick = onReportClick) {
+                    Text("Report")
+                }
             }
 
             if (imagePath != null) {
@@ -79,9 +87,9 @@ fun SocialPostCard(
                 Text(text = content)
                 // Add vote controls and reply count here.
             }
-            if (post_type == "event") {
+            if (postType == "event") {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Start at ${instantToText(event_start_time)}\nEnd at ${instantToText(event_end_time)}")
+                    Text("Start at ${instantToText(eventStartTime)}\nEnd at ${instantToText(eventEndTime)}")
                 }
             }
             Row(
@@ -117,7 +125,7 @@ fun SocialPostCard(
                     )
                 }
                 Button(onClick = onCommentsClick) {
-                    Text(text = "$comment_count comments")
+                    Text(text = "$commentCount comments")
                 }
             }
         }

@@ -48,6 +48,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import coil3.compose.AsyncImage
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import edu.cs673.yikyak_clone.data.getCurrentLocation
@@ -63,6 +66,7 @@ private const val MAX_POST_LENGTH = 200
 @Composable
 fun CreatePostScreen(
     modifier: Modifier = Modifier,
+    userSessionViewModel: UserSessionViewModel? = null,
     channelId: String? = null,
     channelName: String? = null,
     onBackClick: () -> Unit = {},
@@ -82,6 +86,14 @@ fun CreatePostScreen(
         if (uri != null) viewModel.onUiAction(CreatePostUiAction.SetImage(uri))
     }
 
+    val sharedLat = userSessionViewModel?.latitude?.collectAsStateWithLifecycle()?.value
+    val sharedLng = userSessionViewModel?.longitude?.collectAsStateWithLifecycle()?.value
+
+    LaunchedEffect(sharedLat, sharedLng) {
+        if (sharedLat != null && sharedLng != null) {
+            viewModel.onUiAction(CreatePostUiAction.UpdateLocation(sharedLat, sharedLng))
+        }
+    }
 
     LaunchedEffect(uiState.postCreated) {
         if (uiState.postCreated) {
@@ -123,9 +135,17 @@ fun CreatePostScreen(
                     )
                     Button(
                         onClick = {
-                            getCurrentLocation(context) { lat, lon ->
+                            val lat = sharedLat ?: uiState.latitude
+                            val lon = sharedLng ?: uiState.longitude
+                            if (lat != null && lon != null) {
                                 viewModel.onUiAction(CreatePostUiAction.UpdateLocation(lat, lon))
                                 viewModel.onUiAction(CreatePostUiAction.CreatePost())
+                            } else {
+                                getCurrentLocation(context) { fetchedLat, fetchedLon ->
+                                    userSessionViewModel?.updateLocation(fetchedLat, fetchedLon)
+                                    viewModel.onUiAction(CreatePostUiAction.UpdateLocation(fetchedLat, fetchedLon))
+                                    viewModel.onUiAction(CreatePostUiAction.CreatePost())
+                                }
                             }
                         },
                             enabled =

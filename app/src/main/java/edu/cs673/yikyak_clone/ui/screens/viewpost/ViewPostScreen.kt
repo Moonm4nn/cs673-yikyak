@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.viewpost
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,11 +15,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import edu.cs673.yikyak_clone.data.repository.SupabaseCommentRepository
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
+import edu.cs673.yikyak_clone.ui.components.ReportDialog
 import edu.cs673.yikyak_clone.ui.components.SocialPostCard
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,14 +34,19 @@ fun ViewPostScreen(
     postId: String,
     onBackClick: () -> Unit
 ) {
+    val postRepository = remember { SupabasePostRepository() }
     val viewModel = remember {
         ViewPostViewModel(
             postId,
-            SupabasePostRepository(),
+            postRepository,
             SupabaseCommentRepository(),
         )
     }
     val uiState = viewModel.uiState
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var reportTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+
 
     Scaffold(
         topBar = {
@@ -60,16 +73,18 @@ fun ViewPostScreen(
                 if (post != null) {
                     item {
                         SocialPostCard(
-                            user_id = post.user_id,
+                            userId = post.user_id,
+                            username = post.username,
                             content = post.content,
                             latitude = post.latitude,
                             longitude = post.longitude,
                             score = post.score,
                             userVote = 0,
-                            comment_count = post.comment_count,
-                            post_type = post.post_type,
-                            is_removed = post.is_removed,
-                            created_at = post.created_at,
+                            commentCount = post.comment_count,
+                            postType = post.post_type,
+                            isRemoved = post.is_removed,
+                            createdAt = post.created_at,
+                            onReportClick = { reportTarget = "post" to post.id },
                             onUpvote = { },
                             onDownvote = { },
                         )
@@ -81,6 +96,7 @@ fun ViewPostScreen(
                         comment = threadedComment.comment,
                         depth = threadedComment.depth,
                         onReplyClick = { viewModel.onReplyClick(threadedComment.comment) },
+                        onReportClick = { reportTarget = "comment" to threadedComment.comment.id },
                     )
                 }
             }
@@ -101,5 +117,37 @@ fun ViewPostScreen(
                 Button(onClick = { viewModel.onSendClick() }) { Text("Send") }
             }
         }
+    }
+
+    reportTarget?.let { (targetType, targetId) ->
+        ReportDialog(
+            title = if (targetType == "post") "Report Post" else "Report Comment",
+            onConfirmReport = { reason ->
+                scope.launch {
+                    runCatching {
+                        postRepository.reportContent(
+                            targetType = targetType,
+                            targetId = targetId,
+                            reason = reason
+                        )
+                    }.onSuccess {
+                        Toast.makeText(
+                            context,
+                            if (targetType == "post") "Post reported" else "Comment reported",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }.onFailure { e ->
+                        Toast.makeText(
+                            context,
+                            e.message ?: "Failed to report content",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
+            onDismiss = {
+                reportTarget = null
+            }
+        )
     }
 }

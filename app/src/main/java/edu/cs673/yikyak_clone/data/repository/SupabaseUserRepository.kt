@@ -1,11 +1,14 @@
 package edu.cs673.yikyak_clone.data.repository
 
+import edu.cs673.yikyak_clone.data.model.BlockedUser
 import edu.cs673.yikyak_clone.data.model.User
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import io.github.jan.supabase.auth.auth
 
 /** New User Insert
@@ -131,5 +134,20 @@ class SupabaseUserRepository(
         }
 
         supabase.postgrest.rpc("ensure_my_profile")
+    }
+
+    override suspend fun getBlockedUsers(): List<BlockedUser> {
+        return supabase.postgrest
+            .rpc("get_blocked_users")
+            .decodeList<BlockedUser>()
+    }
+
+    override suspend fun unblockUser(blockedUserId: String) {
+        supabase.postgrest.rpc(
+            function = "unblock_user",
+            parameters = buildJsonObject {
+                put("p_blocked_user_id", blockedUserId)
+            }
+        )
     }
 }

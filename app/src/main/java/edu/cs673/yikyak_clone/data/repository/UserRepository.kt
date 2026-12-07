@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.data.repository
 
+import edu.cs673.yikyak_clone.data.model.BlockedUser
 import edu.cs673.yikyak_clone.data.model.User
 
 interface UserRepository {
@@ -17,6 +18,10 @@ interface UserRepository {
         username: String
     ): Result<Unit>
 
+    suspend fun getBlockedUsers(): List<BlockedUser>
+
+    suspend fun unblockUser(blockedUserId: String)
+
     suspend fun ensureProfile(userId: String)
 }
 
@@ -27,6 +32,8 @@ class InMemoryUserRepository(
     private val users = initialUsers
         .associateBy { it.id }
         .toMutableMap()
+
+    private val blockedUsers = mutableListOf<BlockedUser>()
 
     override suspend fun updateUsername(
         userId: String,
@@ -83,5 +90,13 @@ class InMemoryUserRepository(
                 onboardingCompleted = false
             )
         }
+    }
+
+    override suspend fun getBlockedUsers(): List<BlockedUser> {
+        return blockedUsers.toList()
+    }
+
+    override suspend fun unblockUser(blockedUserId: String) {
+        blockedUsers.removeAll { it.blocked_id == blockedUserId }
     }
 }

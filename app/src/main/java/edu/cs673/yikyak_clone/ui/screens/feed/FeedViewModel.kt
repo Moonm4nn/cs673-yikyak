@@ -21,7 +21,8 @@ data class FeedUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
-    val endReached: Boolean = false
+    val endReached: Boolean = false,
+    val postToBlockUser: SocialPost? = null
 )
 
 // Create interface for feed screen actions
@@ -30,6 +31,9 @@ sealed interface FeedUiAction {
     data class SetSortByHot(val isHot: Boolean) : FeedUiAction
     object LoadNextPage : FeedUiAction
     object RefreshFeed : FeedUiAction
+    data class RequestBlockUser(val post: SocialPost) : FeedUiAction
+    object ConfirmBlockUser : FeedUiAction
+    object DismissBlockDialog : FeedUiAction
 }
 
 class FeedViewModel(
@@ -66,7 +70,7 @@ class FeedViewModel(
                             posts = uiState.posts.filterNot { it.id == postId && it.score <= REMOVAL_SCORE_THRESHOLD }
                         )
                     }
-                    .onFailure { e ->
+                    .onFailure {
                         // Roll back to what it was before this tap
                         updatePost(postId) { it.copy(userVote = post.userVote, score = post.score) }
                         uiState = uiState.copy(
@@ -117,6 +121,28 @@ class FeedViewModel(
             }
             is FeedUiAction.RefreshFeed -> loadPosts(isRefresh = true, isNextPage = false)
             is FeedUiAction.LoadNextPage -> loadPosts(isRefresh = false, isNextPage = true)
+            is FeedUiAction.RequestBlockUser -> {
+                uiState = uiState.copy(postToBlockUser = action.post)
+            }
+            is FeedUiAction.DismissBlockDialog -> {
+                uiState = uiState.copy(postToBlockUser = null)
+            }
+            is FeedUiAction.ConfirmBlockUser -> {
+                val targetPost = uiState.postToBlockUser ?: return
+                uiState = uiState.copy(postToBlockUser = null)
+                viewModelScope.launch {
+                    try {
+                        repository.blockUser(targetPost.user_id)
+                        uiState = uiState.copy(
+                            posts = uiState.posts.filterNot { it.user_id == targetPost.user_id }
+                        )
+                    } catch (e: Exception) {
+                        uiState = uiState.copy(
+                            errorMessage = e.localizedMessage ?: "Failed to block user"
+                        )
+                    }
+                }
+            }
         }
     }
 

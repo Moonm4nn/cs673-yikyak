@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -14,11 +15,17 @@ private const val MAX_INDENT_DEPTH = 4
 private const val INDENT_PER_LEVEL_DP = 16
 
 @Composable
-fun CommentRow(comment: Comment, depth: Int, onReplyClick: () -> Unit) {
+fun CommentRow(
+    comment: Comment,
+    depth: Int,
+    onReplyClick: () -> Unit,
+    onReportClick: () -> Unit = {}
+) {
     val indent = minOf(depth, MAX_INDENT_DEPTH) * INDENT_PER_LEVEL_DP
     Row(modifier = Modifier.padding(start = indent.dp)) {
         Text(text = "${comment.content} by ${comment.alias}")
         Button(onClick = onReplyClick) { Text("Reply") }
+        TextButton(onClick = onReportClick) { Text("Report") }
     }
 }
 

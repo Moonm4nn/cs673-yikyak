@@ -3,8 +3,11 @@ package edu.cs673.yikyak_clone.ui.screens.settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -22,6 +25,14 @@ fun SettingsScreen(
 
     var showDeleteDialog by remember {
         mutableStateOf(false)
+    }
+
+    var showBlockedDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var userToUnblock by remember {
+        mutableStateOf<edu.cs673.yikyak_clone.data.model.BlockedUser?>(null)
     }
 
     val busy = viewModel.isDeleting ||
@@ -82,6 +93,17 @@ fun SettingsScreen(
             Button(
                 enabled = !busy,
                 onClick = {
+                    viewModel.clearError()
+                    viewModel.loadBlockedUsers()
+                    showBlockedDialog = true
+                }
+            ) {
+                Text("Blocked Accounts")
+            }
+
+            Button(
+                enabled = !busy,
+                onClick = {
                     Toast.makeText(
                         context,
                         "Not implemented",
@@ -126,6 +148,120 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+
+    if (showBlockedDialog) {
+
+        AlertDialog(
+
+            onDismissRequest = {
+                showBlockedDialog = false
+            },
+
+            title = {
+                Text("Blocked Accounts")
+            },
+
+            text = {
+                if (viewModel.isLoadingBlocked) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else if (viewModel.blockedUsers.isEmpty()) {
+                    Text("No blocked accounts.")
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(
+                            items = viewModel.blockedUsers,
+                            key = { it.blocked_id }
+                        ) { blockedUser ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = blockedUser.username,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = {
+                                        userToUnblock = blockedUser
+                                    }
+                                ) {
+                                    Text("Unblock")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+                        showBlockedDialog = false
+                    }
+                ) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+
+    userToUnblock?.let { targetUser ->
+
+        AlertDialog(
+
+            onDismissRequest = {
+                userToUnblock = null
+            },
+
+            title = {
+                Text("Unblock ${targetUser.username}?")
+            },
+
+            text = {
+                Text(
+                    "You will now be able to see ${targetUser.username}'s posts. " +
+                            "They won't be notified that you unblocked them."
+                )
+            },
+
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+                        viewModel.unblockUser(targetUser.blocked_id)
+                        userToUnblock = null
+                    }
+                ) {
+                    Text("Unblock")
+                }
+            },
+
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        userToUnblock = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     if (showDeleteDialog) {

@@ -49,9 +49,21 @@ interface PostRepository {
         channelId: String? = null,
     ): List<SocialPost>
 
+    suspend fun getUserPosts(
+        userId: String
+    ): List<SocialPost>
+
     suspend fun getPost(
         postId: String
     ): Result<SocialPost>
+
+    suspend fun blockUser(blockedUserId: String)
+
+    suspend fun reportContent(
+        targetType: String,
+        targetId: String,
+        reason: String
+    )
 }
 
 class SupabasePostRepository(
@@ -80,10 +92,13 @@ class SupabasePostRepository(
                 put("p_lng", longitude)
                 put("p_channel_id", channelId)
                 put("p_post_type", postType)
-                if (startDateTime != null) put("p_event_start_at", startDateTime)
-                if (endDateTime != null) put("p_event_end_at", endDateTime)
+                if (!startDateTime.isNullOrBlank() && startDateTime != "null") {
+                    put("p_event_start_at", startDateTime)
+                }
+                if (!endDateTime.isNullOrBlank() && endDateTime != "null") {
+                    put("p_event_end_at", endDateTime)
+                }
                 put("p_image_path", imagePath)
-
             }
         )
     }
@@ -133,10 +148,44 @@ class SupabasePostRepository(
         return jsonArrayResult.decodeList<SocialPost>()
     }
 
+    override suspend fun getUserPosts(userId: String): List<SocialPost> {
+        val jsonArrayResult = supabase.postgrest.rpc(
+            function = "get_user_posts",
+            parameters = buildJsonObject {
+                put("p_user_id", userId)
+            }
+        )
+        return jsonArrayResult.decodeList<SocialPost>()
+    }
+
     override suspend fun getPost(postId: String): Result<SocialPost> = runCatching {
         supabase.postgrest.from("posts").select {
             filter { eq("id", postId) }
         }.decodeSingle<SocialPost>()
+    }
+
+    override suspend fun blockUser(blockedUserId: String) {
+        supabase.postgrest.rpc(
+            function = "block_user",
+            parameters = buildJsonObject {
+                put("p_blocked_user_id", blockedUserId)
+            }
+        )
+    }
+
+    override suspend fun reportContent(
+        targetType: String,
+        targetId: String,
+        reason: String
+    ) {
+        supabase.postgrest.rpc(
+            function = "report_content",
+            parameters = buildJsonObject {
+                put("p_target_type", targetType)
+                put("p_target_id", targetId)
+                put("p_reason", reason)
+            }
+        )
     }
 }
 

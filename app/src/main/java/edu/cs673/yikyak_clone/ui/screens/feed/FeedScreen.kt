@@ -44,16 +44,22 @@ import edu.cs673.yikyak_clone.data.getCurrentLocation
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.ui.res.painterResource
 import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.material3.AlertDialog
+import android.widget.Toast
+import edu.cs673.yikyak_clone.ui.components.ReportDialog
 
 @Composable
 fun FeedScreen(
     modifier: Modifier = Modifier,
+    userSessionViewModel: UserSessionViewModel,
     onPostClick: (String) -> Unit,
     onSearchChannelsClick: () -> Unit = {},
     onCreatePostClick: (channelId: String?, channelName: String?) -> Unit = { _, _ -> }
@@ -168,6 +174,7 @@ fun FeedScreen(
                 // Changing the key rebuilds everything inside: a new ViewModel, scroll position, and location fetch
                 key(selectedChannelId) {
                     FeedContent(
+                        userSessionViewModel = userSessionViewModel,
                         channelId = selectedChannelId,
                         onPostClick = onPostClick
                     )
@@ -188,22 +195,36 @@ fun FeedScreen(
 
 @Composable
 private fun FeedContent(
+    userSessionViewModel: UserSessionViewModel,
     channelId: String?,
     onPostClick: (String) -> Unit
 ) {
+    val latitude by userSessionViewModel.latitude.collectAsStateWithLifecycle()
+    val longitude by userSessionViewModel.longitude.collectAsStateWithLifecycle()
     val postRepository = remember { SupabasePostRepository() }
     val voteRepository = remember { SupabaseVoteRepository() }
     val viewModel = remember { FeedViewModel(postRepository, voteRepository, channelId) }
     val uiState = viewModel.uiState
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var postToReport by remember { mutableStateOf<SocialPost?>(null) }
 
     // Get user's location and trigger initial load when feed opens
-    LaunchedEffect(Unit) {
-        getCurrentLocation(context) { lat, lng ->
+    LaunchedEffect(latitude, longitude) {
+        val lat = latitude
+        val lng = longitude
+        if (lat != null && lng != null) {
             viewModel.onUiAction(
                 FeedUiAction.UpdateLocation(lat, lng)
             )
+        } else {
+            getCurrentLocation(context) { fetchedLat, fetchedLng ->
+                userSessionViewModel.updateLocation(fetchedLat, fetchedLng)
+                viewModel.onUiAction(
+                    FeedUiAction.UpdateLocation(fetchedLat, fetchedLng)
+                )
+            }
         }
     }
 
@@ -275,6 +296,12 @@ private fun FeedContent(
                     items(uiState.posts, key = { it.id }) { post ->
                         SocialPostItem(
                             post = post,
+                            onUsernameClick = {
+                                viewModel.onUiAction(FeedUiAction.RequestBlockUser(post))
+                            },
+                            onReportClick = {
+                                postToReport = post
+                            },
                             onCommentsClick = { onPostClick(post.id) },
                             onUpvote = { viewModel.onVote(post.id, 1) },
                             onDownvote = { viewModel.onVote(post.id, -1) }
@@ -298,33 +325,108 @@ private fun FeedContent(
             }
         }
     }
-}
 
+    // Block user pop up
+    uiState.postToBlockUser?.let { selectedPost ->
+        BlockUserDialog(
+            username = selectedPost.username,
+            onConfirmBlock = {
+                viewModel.onUiAction(FeedUiAction.ConfirmBlockUser)
+            },
+            onDismiss = {
+                viewModel.onUiAction(FeedUiAction.DismissBlockDialog)
+            }
+        )
+    }
+
+    postToReport?.let { targetPost ->
+        ReportDialog(
+            title = "Report Post",
+            onConfirmReport = { reason ->
+                scope.launch {
+                    runCatching {
+                        postRepository.reportContent(
+                            targetType = "post",
+                            targetId = targetPost.id,
+                            reason = reason
+                        )
+                    }.onSuccess {
+                        Toast.makeText(context, "Post reported", Toast.LENGTH_SHORT).show()
+                    }.onFailure { e ->
+                        Toast.makeText(context, e.message ?: "Failed to report post", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onDismiss = {
+                postToReport = null
+            }
+        )
+    }
+}
 
 // Social Post Item
 @Composable
 fun SocialPostItem(
     post: SocialPost,
+    onUsernameClick: () -> Unit,
+    onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit,
     onUpvote: () -> Unit = {},
     onDownvote: () -> Unit = {}
     ) {
     SocialPostCard(
-        user_id = post.user_id,
+        userId = post.user_id,
+        username = post.username,
         imagePath = post.imagePath,
         content = post.content,
         latitude = post.latitude,
         longitude = post.longitude,
         score = post.score,
         userVote = post.userVote,
-        comment_count = post.comment_count,
-        is_removed = post.is_removed,
-        created_at = post.created_at,
-        post_type = post.post_type,
-        event_start_time = post.event_start_at,
-        event_end_time = post.event_end_at,
+        commentCount = post.comment_count,
+        isRemoved = post.is_removed,
+        createdAt = post.created_at,
+        postType = post.post_type,
+        eventStartTime = post.event_start_at,
+        eventEndTime = post.event_end_at,
+        onUsernameClick = onUsernameClick,
+        onReportClick = onReportClick,
         onCommentsClick = onCommentsClick,
         onUpvote = onUpvote,
         onDownvote = onDownvote
+    )
+}
+
+@Composable
+private fun BlockUserDialog(
+    username: String?,
+    onConfirmBlock: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val displayName = username?.takeIf { it.isNotBlank() } ?: "this user"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = "Block User")
+        },
+        text = {
+            Text(text = "Would you like to block $displayName?")
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmBlock()
+                    onDismiss()
+                }
+            ) {
+                Text("Yes")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("No")
+            }
+        }
     )
 }
