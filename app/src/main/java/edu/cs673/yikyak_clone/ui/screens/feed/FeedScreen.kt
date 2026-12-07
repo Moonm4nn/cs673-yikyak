@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.feed
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.ui.res.painterResource
 import edu.cs673.yikyak_clone.R
+import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
@@ -244,25 +247,21 @@ private fun FeedContent(
             .padding()
     )
     {
-        Button(
-            onClick = {
-                // Toggle between hot and new posts
-                viewModel.onUiAction(
-                    FeedUiAction.SetSortByHot(
-                        isHot = !uiState.sortByHot
-                    )
-                )
-            },
-            // Disable button if loading or refreshing
-            enabled = !uiState.isLoading && !uiState.isRefreshing,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                // Alternate text between hot and new
-                text = if (uiState.sortByHot) "Hot" else "New"
-            )
+            val controlsEnabled = !uiState.isLoading && !uiState.isRefreshing
+            FeedSortMode.entries.forEach { mode ->
+                val onClick = { viewModel.onUiAction(FeedUiAction.SetSortMode(mode)) }
+                if (uiState.sortMode == mode) {
+                    Button(onClick = onClick, enabled = controlsEnabled) { Text(mode.label) }
+                } else {
+                    OutlinedButton(onClick = onClick, enabled = controlsEnabled) { Text(mode.label) }
+                }
+            }
         }
         Box(
             modifier = Modifier
@@ -279,6 +278,17 @@ private fun FeedContent(
                 Text(
                     text = uiState.errorMessage,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(16.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+            else if (uiState.latitude != null && !uiState.isLoading && uiState.posts.isEmpty()) {
+                Text(
+                    text = if (uiState.sortMode == FeedSortMode.TRENDING)
+                        "Nothing trending right now" else "No posts nearby yet",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(16.dp),
@@ -393,7 +403,8 @@ fun SocialPostItem(
         onReportClick = onReportClick,
         onCommentsClick = onCommentsClick,
         onUpvote = onUpvote,
-        onDownvote = onDownvote
+        onDownvote = onDownvote,
+        isTrending = post.isTrending,
     )
 }
 
