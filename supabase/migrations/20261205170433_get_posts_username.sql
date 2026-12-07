@@ -140,4 +140,29 @@ revoke execute on function public.get_user_posts(uuid) from public, anon;
 
 grant execute on function public.get_user_posts(uuid) to authenticated;
 
+drop function if exists public.get_blocked_users();
+
+create function public.get_blocked_users()
+returns table (
+    blocked_id uuid,
+    username text
+)
+language sql
+stable
+security definer
+set search_path = public
+as $function$
+    select
+        ub.blocked_id,
+        coalesce(pr.username, 'anonymous') as username
+    from public.user_blocks ub
+    left join public.profiles pr
+           on pr.id = ub.blocked_id
+    where ub.blocker_id = auth.uid()
+    order by ub.created_at desc;
+$function$;
+
+revoke execute on function public.get_blocked_users() from public, anon;
+grant execute on function public.get_blocked_users() to authenticated;
+
 notify pgrst, 'reload schema';

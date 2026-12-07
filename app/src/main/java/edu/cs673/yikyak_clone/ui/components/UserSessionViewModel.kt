@@ -25,6 +25,16 @@ class UserSessionViewModel(
 
     val userPosts = _userPosts.asStateFlow()
 
+    private val _latitude =
+        MutableStateFlow<Double?>(null)
+
+    val latitude = _latitude.asStateFlow()
+
+    private val _longitude =
+        MutableStateFlow<Double?>(null)
+
+    val longitude = _longitude.asStateFlow()
+
     fun loadProfile(userId: String) {
         viewModelScope.launch {
             _profile.value =
@@ -37,5 +47,10 @@ class UserSessionViewModel(
             _userPosts.value =
                 postRepository.getUserPosts(userId)
         }
+    }
+
+    fun updateLocation(lat: Double?, lon: Double?) {
+        _latitude.value = lat
+        _longitude.value = lon
     }
 }

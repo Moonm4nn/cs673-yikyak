@@ -44,6 +44,8 @@ import edu.cs673.yikyak_clone.data.getCurrentLocation
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.ui.res.painterResource
 import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
@@ -55,6 +57,7 @@ import androidx.compose.material3.AlertDialog
 @Composable
 fun FeedScreen(
     modifier: Modifier = Modifier,
+    userSessionViewModel: UserSessionViewModel,
     onPostClick: (String) -> Unit,
     onSearchChannelsClick: () -> Unit = {},
     onCreatePostClick: (channelId: String?, channelName: String?) -> Unit = { _, _ -> }
@@ -169,6 +172,7 @@ fun FeedScreen(
                 // Changing the key rebuilds everything inside: a new ViewModel, scroll position, and location fetch
                 key(selectedChannelId) {
                     FeedContent(
+                        userSessionViewModel = userSessionViewModel,
                         channelId = selectedChannelId,
                         onPostClick = onPostClick
                     )
@@ -189,9 +193,12 @@ fun FeedScreen(
 
 @Composable
 private fun FeedContent(
+    userSessionViewModel: UserSessionViewModel,
     channelId: String?,
     onPostClick: (String) -> Unit
 ) {
+    val latitude by userSessionViewModel.latitude.collectAsStateWithLifecycle()
+    val longitude by userSessionViewModel.longitude.collectAsStateWithLifecycle()
     val postRepository = remember { SupabasePostRepository() }
     val voteRepository = remember { SupabaseVoteRepository() }
     val viewModel = remember { FeedViewModel(postRepository, voteRepository, channelId) }
@@ -200,11 +207,20 @@ private fun FeedContent(
     val context = LocalContext.current
 
     // Get user's location and trigger initial load when feed opens
-    LaunchedEffect(Unit) {
-        getCurrentLocation(context) { lat, lng ->
+    LaunchedEffect(latitude, longitude) {
+        val lat = latitude
+        val lng = longitude
+        if (lat != null && lng != null) {
             viewModel.onUiAction(
                 FeedUiAction.UpdateLocation(lat, lng)
             )
+        } else {
+            getCurrentLocation(context) { fetchedLat, fetchedLng ->
+                userSessionViewModel.updateLocation(fetchedLat, fetchedLng)
+                viewModel.onUiAction(
+                    FeedUiAction.UpdateLocation(fetchedLat, fetchedLng)
+                )
+            }
         }
     }
 

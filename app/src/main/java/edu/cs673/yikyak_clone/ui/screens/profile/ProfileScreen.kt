@@ -64,7 +64,6 @@ fun ProfileScreen(
         Text(text = profile?.username ?: "Loading...")
         Text(text = "${profile?.karma ?: "0"}")
         Text(text = "Karma")
-        GeotaggedPostScreen()
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -96,4 +95,3 @@ fun ProfileScreen(
         }
     }
 }
-

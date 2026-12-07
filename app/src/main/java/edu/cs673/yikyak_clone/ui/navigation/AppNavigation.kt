@@ -55,6 +55,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import edu.cs673.yikyak_clone.data.getCurrentLocation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
@@ -155,6 +159,27 @@ fun AppNavigation() {
             }
         )
 
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            getCurrentLocation(context) { lat, lon ->
+                userSessionViewModel.updateLocation(lat, lon)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        locationPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
+
     val sessionBootViewModelFactory = remember(
         authRepository,
         userRepository
@@ -244,6 +269,7 @@ fun AppNavigation() {
         ) {
             composable(Screen.Feed.route) {
                 FeedScreen(
+                    userSessionViewModel = userSessionViewModel,
                     onPostClick = { postId -> navController.navigate(Screen.ViewPost.createRoute(postId)) },
                     onCreatePostClick = { channelId, channelName ->
                         navController.navigate(Screen.CreatePost.createRoute(channelId, channelName))
@@ -286,6 +312,7 @@ fun AppNavigation() {
                 )
             ) { entry ->
                 CreatePostScreen(
+                    userSessionViewModel = userSessionViewModel,
                     channelId = entry.arguments?.getString("channelId"),
                     channelName = entry.arguments?.getString("channelName"),
                     onBackClick = {
@@ -328,7 +355,7 @@ fun AppNavigation() {
                 val settingsViewModel: SettingsViewModel =
                     viewModel(
 
-                        factory = remember(authRepository) {
+                        factory = remember(authRepository, userRepository) {
 
                             object : ViewModelProvider.Factory {
 
@@ -344,7 +371,8 @@ fun AppNavigation() {
 
                                         @Suppress("UNCHECKED_CAST")
                                         return SettingsViewModel(
-                                            authRepository
+                                            authRepository,
+                                            userRepository
                                         ) as T
                                     }
 
@@ -395,7 +423,8 @@ fun AppNavigation() {
                 EditProfileScreen(
                     onBackClick = {
                         navController.popBackStack()
-                    }
+                    },
+                    viewModel = userSessionViewModel
                 )
             }
 
