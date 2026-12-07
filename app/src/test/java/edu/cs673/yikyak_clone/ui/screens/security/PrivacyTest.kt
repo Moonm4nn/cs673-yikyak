@@ -56,7 +56,7 @@ class PrivacyTest {
         advanceUntilIdle()
 
         repo.currentUserId = "Hackie_Account"
-        val feedVm = FeedViewModel(repo, dummyVoteRepo)
+        val feedVm = FeedViewModel(repo, dummyVoteRepo, FakePollRepository())
         feedVm.onUiAction(FeedUiAction.UpdateLocation(40.7357, -74.1724))
         advanceUntilIdle()
 

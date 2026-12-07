@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.feed
 import edu.cs673.yikyak_clone.data.model.SocialPost
+import edu.cs673.yikyak_clone.data.repository.FakePollRepository
 import edu.cs673.yikyak_clone.data.repository.FakePostRepository
 import edu.cs673.yikyak_clone.data.repository.FakeVoteRepository
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,7 @@ class FeedViewModelTest {
         voteRepository: FakeVoteRepository
     ): FeedViewModel {
         val postRepository = FakePostRepository(posts = listOf(post))
-        val viewModel = FeedViewModel(postRepository, voteRepository)
+        val viewModel = FeedViewModel(postRepository, voteRepository, FakePollRepository())
         viewModel.onUiAction(FeedUiAction.UpdateLocation(37.421, -122.084))
         assertEquals(1, viewModel.uiState.posts.size)
         return viewModel
@@ -150,7 +151,8 @@ class FeedViewModelTest {
         // Create a view model with the fake repository
         val viewModel = FeedViewModel(
             postRepository,
-            voteRepository
+            voteRepository,
+            FakePollRepository()
         )
 
         // Update the location in the view model
@@ -199,7 +201,8 @@ class FeedViewModelTest {
         // Create a view model with the fake repository
         val viewModel = FeedViewModel(
             postRepository,
-            voteRepository
+            voteRepository,
+            FakePollRepository()
         )
 
         // Update the location in the view model
@@ -240,7 +243,7 @@ class FeedViewModelTest {
         )
 
         // Create a view model with the fake repository
-        val viewModel = FeedViewModel(postRepository, voteRepository)
+        val viewModel = FeedViewModel(postRepository, voteRepository, FakePollRepository())
 
         // Update the location in the view model
         viewModel.onUiAction(
@@ -281,7 +284,7 @@ class FeedViewModelTest {
         )
 
         // Create a view model with the fake repository
-        val viewModel = FeedViewModel(postRepository, voteRepository)
+        val viewModel = FeedViewModel(postRepository, voteRepository, FakePollRepository())
 
         // Update the location in the view model
         viewModel.onUiAction(

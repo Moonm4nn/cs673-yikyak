@@ -49,6 +49,7 @@ import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.ui.res.painterResource
 import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
+import edu.cs673.yikyak_clone.data.repository.SupabasePollRepository
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
 import kotlinx.coroutines.launch
@@ -203,7 +204,10 @@ private fun FeedContent(
     val longitude by userSessionViewModel.longitude.collectAsStateWithLifecycle()
     val postRepository = remember { SupabasePostRepository() }
     val voteRepository = remember { SupabaseVoteRepository() }
-    val viewModel = remember { FeedViewModel(postRepository, voteRepository, channelId) }
+    val pollRepository = remember { SupabasePollRepository() }
+    val viewModel = remember {
+        FeedViewModel(postRepository, voteRepository, pollRepository, channelId)
+    }
     val uiState = viewModel.uiState
     val listState = rememberLazyListState()
     val context = LocalContext.current

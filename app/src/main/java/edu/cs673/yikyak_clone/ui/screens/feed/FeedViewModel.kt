@@ -1,11 +1,13 @@
 package edu.cs673.yikyak_clone.ui.screens.feed
 
 import androidx.lifecycle.ViewModel
+import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import edu.cs673.yikyak_clone.data.repository.PollRepository
 import edu.cs673.yikyak_clone.data.repository.PostRepository
 import edu.cs673.yikyak_clone.data.repository.VoteRepository
 import kotlinx.coroutines.launch
@@ -22,7 +24,8 @@ data class FeedUiState(
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val endReached: Boolean = false,
-    val postToBlockUser: SocialPost? = null
+    val postToBlockUser: SocialPost? = null,
+    val pollOptions: Map<String, List<PollOption>> = emptyMap(),
 )
 
 // Create interface for feed screen actions
@@ -39,6 +42,7 @@ sealed interface FeedUiAction {
 class FeedViewModel(
     private val repository: PostRepository,
     private val voteRepository: VoteRepository,
+    private val pollRepository: PollRepository,
     private val channelId: String? = null
 ) : ViewModel() {
     var uiState by mutableStateOf(FeedUiState())
@@ -87,6 +91,18 @@ class FeedViewModel(
         uiState = uiState.copy(
             posts = uiState.posts.map { if (it.id == postId) transform(it) else it }
         )
+    }
+
+    // Load one poll's options and vote counts into pollOptions
+    private fun loadPoll(postId: String) {
+        viewModelScope.launch {
+            pollRepository.getPoll(postId)
+                .onSuccess { options ->
+                    uiState = uiState.copy(
+                        pollOptions = uiState.pollOptions + (postId to options)
+                    )
+                }
+        }
     }
 
     // Handle UI actions
@@ -192,6 +208,10 @@ class FeedViewModel(
                     isLoading = false,
                     isRefreshing = false
                 )
+
+                newPosts
+                    .filter { it.post_type == "poll" }
+                    .forEach { loadPoll(it.id) }
 
             // Handle errors
             } catch (e: Exception) {

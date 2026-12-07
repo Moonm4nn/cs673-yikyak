@@ -74,21 +74,21 @@ class EventPostsTest {
         advanceUntilIdle()
 
         repo.currentUserId = "Test_Saint_Nick"
-        val feedVmA = FeedViewModel(repo, dummyVoteRepo)
+        val feedVmA = FeedViewModel(repo, dummyVoteRepo, FakePollRepository())
         feedVmA.onUiAction(FeedUiAction.UpdateLocation(eventLat, eventLng))
         advanceUntilIdle()
         assertEquals(1, feedVmA.uiState.posts.size)
         assertEquals("Festive Final Celebration", feedVmA.uiState.posts.first().content)
 
         repo.currentUserId = "Jack_Frost"
-        val feedVmB = FeedViewModel(repo, dummyVoteRepo)
+        val feedVmB = FeedViewModel(repo, dummyVoteRepo, FakePollRepository())
         feedVmB.onUiAction(FeedUiAction.UpdateLocation(farLat, farLng))
         advanceUntilIdle()
         assertTrue(feedVmB.uiState.posts.isEmpty())
 
         repo.currentTime = afterEnd
         repo.currentUserId = "Test_Saint_Nick"
-        val feedVmAAfter = FeedViewModel(repo, dummyVoteRepo)
+        val feedVmAAfter = FeedViewModel(repo, dummyVoteRepo, FakePollRepository())
         feedVmAAfter.onUiAction(FeedUiAction.UpdateLocation(eventLat, eventLng))
         advanceUntilIdle()
         assertTrue(feedVmAAfter.uiState.posts.isEmpty())
