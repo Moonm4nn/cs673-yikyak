@@ -153,11 +153,19 @@ class SupabasePostRepository(
         return jsonArrayResult.decodeList<SocialPost>()
     }
 
-    override suspend fun getPost(postId: String): Result<SocialPost> = runCatching {
-        supabase.postgrest.from("posts").select {
-            filter { eq("id", postId) }
-        }.decodeSingle<SocialPost>()
+
+    override suspend fun getPost(
+        postId: String
+    ): Result<SocialPost> = runCatching {
+
+        supabase.postgrest.rpc(
+            function = "get_post",
+            parameters = buildJsonObject {
+                put("p_post_id", postId)
+            }
+        ).decodeSingle<SocialPost>()
     }
+
 
     override suspend fun blockUser(blockedUserId: String) {
         supabase.postgrest.rpc(
