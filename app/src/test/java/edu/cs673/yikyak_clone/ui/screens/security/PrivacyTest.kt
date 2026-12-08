@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.security
 
+import edu.cs673.yikyak_clone.data.repository.FakePollRepository
 import edu.cs673.yikyak_clone.data.repository.FakePostRepository
 import edu.cs673.yikyak_clone.data.repository.VoteRepository
 import edu.cs673.yikyak_clone.ui.screens.createpost.CreatePostUiAction
@@ -48,14 +49,14 @@ class PrivacyTest {
     fun blockingUserB_fromAccountA_blocks_feed() = runTest {
         val repo = FakePostRepository(currentUserId = "Hacker_Account")
 
-        val createVm = CreatePostViewModel(repo)
+        val createVm = CreatePostViewModel(repo, pollRepository = FakePollRepository())
         createVm.onUiAction(CreatePostUiAction.UpdateLocation(40.7357, -74.1724))
         createVm.onUiAction(CreatePostUiAction.UpdatePostContent("Hello from Hacker_Account"))
         createVm.onUiAction(CreatePostUiAction.CreatePost())
         advanceUntilIdle()
 
         repo.currentUserId = "Hackie_Account"
-        val feedVm = FeedViewModel(repo, dummyVoteRepo)
+        val feedVm = FeedViewModel(repo, dummyVoteRepo, FakePollRepository())
         feedVm.onUiAction(FeedUiAction.UpdateLocation(40.7357, -74.1724))
         advanceUntilIdle()
 

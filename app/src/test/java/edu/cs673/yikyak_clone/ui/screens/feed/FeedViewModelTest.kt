@@ -1,6 +1,8 @@
 package edu.cs673.yikyak_clone.ui.screens.feed
+import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.model.SocialPost
+import edu.cs673.yikyak_clone.data.repository.FakePollRepository
 import edu.cs673.yikyak_clone.data.repository.FakePostRepository
 import edu.cs673.yikyak_clone.data.repository.FakeVoteRepository
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,7 @@ class FeedViewModelTest {
         userVote: Int = 0,
         latitude: Double = 0.0,
         longitude: Double = 0.0,
+        postType: String = "post",
     ) = SocialPost(
         id = id,
         user_id = "user-1",
@@ -46,7 +49,7 @@ class FeedViewModelTest {
         latitude = latitude,
         longitude = longitude,
         userVote = userVote,
-        post_type = "post",
+        post_type = postType,
         score = score,
         comment_count = 0,
         is_removed = false,
@@ -61,7 +64,7 @@ class FeedViewModelTest {
         voteRepository: FakeVoteRepository
     ): FeedViewModel {
         val postRepository = FakePostRepository(posts = listOf(post))
-        val viewModel = FeedViewModel(postRepository, voteRepository)
+        val viewModel = FeedViewModel(postRepository, voteRepository, FakePollRepository())
         viewModel.onUiAction(FeedUiAction.UpdateLocation(37.421, -122.084))
         assertEquals(1, viewModel.uiState.posts.size)
         return viewModel
@@ -134,6 +137,45 @@ class FeedViewModelTest {
         assertEquals(1, voteRepository.callCount)
     }
 
+    // --- Poll voting ---
+    @Test
+    fun `poll vote calls repository and reloads poll`() {
+        val options = listOf(
+            PollOption(optionId = "opt-1", label = "Sushi", position = 1, voteCount = 0, isMyChoice = false),
+            PollOption(optionId = "opt-2", label = "Pizza", position = 2, voteCount = 1, isMyChoice = true),
+        )
+        val pollRepository = FakePollRepository(pollOptions = options)
+        val viewModel = FeedViewModel(
+            FakePostRepository(posts = listOf(testPost(id = "poll-1", postType = "poll"))),
+            FakeVoteRepository(),
+            pollRepository,
+        )
+        viewModel.onUiAction(FeedUiAction.UpdateLocation(37.421, -122.084))
+        assertEquals(1, pollRepository.getPollCallCount) // loaded with the feed
+
+        viewModel.onPollVote("poll-1", "opt-2")
+
+        assertEquals("poll-1" to "opt-2", pollRepository.lastVote)
+        assertEquals(2, pollRepository.getPollCallCount) // reloaded after the vote
+        assertEquals(options, viewModel.uiState.pollOptions["poll-1"])
+    }
+
+    @Test
+    fun `failed poll vote shows error and does not reload`() {
+        val pollRepository = FakePollRepository(voteResult = Result.failure(Exception("network")))
+        val viewModel = FeedViewModel(
+            FakePostRepository(posts = listOf(testPost(id = "poll-1", postType = "poll"))),
+            FakeVoteRepository(),
+            pollRepository,
+        )
+        viewModel.onUiAction(FeedUiAction.UpdateLocation(37.421, -122.084))
+
+        viewModel.onPollVote("poll-1", "opt-1")
+
+        assertEquals(1, pollRepository.getPollCallCount) // no reload
+        assertNotNull(viewModel.uiState.errorMessage)
+    }
+
     // --- Location-based feed tests ---
     @Test
     fun `location loads feed with correct coordinates`() {
@@ -151,7 +193,8 @@ class FeedViewModelTest {
         // Create a view model with the fake repository
         val viewModel = FeedViewModel(
             postRepository,
-            voteRepository
+            voteRepository,
+            FakePollRepository()
         )
 
         // Update the location in the view model
@@ -200,7 +243,8 @@ class FeedViewModelTest {
         // Create a view model with the fake repository
         val viewModel = FeedViewModel(
             postRepository,
-            voteRepository
+            voteRepository,
+            FakePollRepository()
         )
 
         // Update the location in the view model
@@ -241,7 +285,7 @@ class FeedViewModelTest {
         )
 
         // Create a view model with the fake repository
-        val viewModel = FeedViewModel(postRepository, voteRepository)
+        val viewModel = FeedViewModel(postRepository, voteRepository, FakePollRepository())
 
         // Update the location in the view model
         viewModel.onUiAction(
@@ -282,7 +326,7 @@ class FeedViewModelTest {
         )
 
         // Create a view model with the fake repository
-        val viewModel = FeedViewModel(postRepository, voteRepository)
+        val viewModel = FeedViewModel(postRepository, voteRepository, FakePollRepository())
 
         // Update the location in the view model
         viewModel.onUiAction(

@@ -2,12 +2,14 @@ package edu.cs673.yikyak_clone.ui.components
 
 import androidx.compose.foundation.background
 import edu.cs673.yikyak_clone.R
+import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.ui.theme.UpvoteGreen
 import edu.cs673.yikyak_clone.ui.theme.DownvoteRed
 import edu.cs673.yikyak_clone.data.postImageUrl
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -46,6 +48,8 @@ fun SocialPostCard(
     postType: String,
     eventStartTime: Instant? = null,
     eventEndTime: Instant? = null,
+    pollOptions: List<PollOption>? = null,
+    onPollOptionClick: (String) -> Unit = {},
     onUsernameClick: () -> Unit = {},
     onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit = {},
@@ -102,6 +106,9 @@ fun SocialPostCard(
                     Text("Start at ${instantToText(eventStartTime)}\nEnd at ${instantToText(eventEndTime)}")
                 }
             }
+            if (postType == "poll" && pollOptions != null) {
+                PollSection(options = pollOptions, onOptionClick = onPollOptionClick)
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -139,6 +146,57 @@ fun SocialPostCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PollSection(options: List<PollOption>, onOptionClick: (String) -> Unit) {
+    val totalVotes = options.sumOf { it.voteCount }
+    Column(
+        modifier = Modifier.padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            PollOptionRow(
+                option = option,
+                totalVotes = totalVotes,
+                onClick = { onOptionClick(option.optionId) },
+            )
+        }
+        Text(
+            text = if (totalVotes == 1) "1 vote" else "$totalVotes votes",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PollOptionRow(option: PollOption, totalVotes: Int, onClick: () -> Unit) {
+    val fraction = if (totalVotes == 0) 0f else option.voteCount.toFloat() / totalVotes
+    val highlight = if (option.isMyChoice) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        LocalContentColor.current
+    }
+    Column(modifier = Modifier.clickable { onClick() }) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = if (option.isMyChoice) "✓ ${option.label}" else option.label,
+                color = highlight,
+                fontWeight = if (option.isMyChoice) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.weight(1f),
+            )
+            Text(text = "${option.voteCount}", color = highlight)
+        }
+        LinearProgressIndicator(
+            progress = { fraction },
+            color = highlight,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .height(6.dp),
+        )
     }
 }
 

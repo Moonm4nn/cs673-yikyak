@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
+import edu.cs673.yikyak_clone.data.repository.SupabasePollRepository
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
 import kotlinx.coroutines.launch
@@ -204,7 +206,10 @@ private fun FeedContent(
     val longitude by userSessionViewModel.longitude.collectAsStateWithLifecycle()
     val postRepository = remember { SupabasePostRepository() }
     val voteRepository = remember { SupabaseVoteRepository() }
-    val viewModel = remember { FeedViewModel(postRepository, voteRepository, channelId) }
+    val pollRepository = remember { SupabasePollRepository() }
+    val viewModel = remember {
+        FeedViewModel(postRepository, voteRepository, pollRepository, channelId)
+    }
     val uiState = viewModel.uiState
     val listState = rememberLazyListState()
     val context = LocalContext.current
@@ -304,6 +309,8 @@ private fun FeedContent(
                     items(uiState.posts, key = { it.id }) { post ->
                         SocialPostItem(
                             post = post,
+                            pollOptions = uiState.pollOptions[post.id],
+                            onPollOptionClick = { optionId -> viewModel.onPollVote(post.id, optionId) },
                             onUsernameClick = {
                                 viewModel.onUiAction(FeedUiAction.RequestBlockUser(post))
                             },
@@ -380,7 +387,9 @@ fun SocialPostItem(
     onReportClick: () -> Unit = {},
     onCommentsClick: () -> Unit,
     onUpvote: () -> Unit = {},
-    onDownvote: () -> Unit = {}
+    onDownvote: () -> Unit = {},
+    pollOptions: List<PollOption>? = null,
+    onPollOptionClick: (String) -> Unit = {},
     ) {
     SocialPostCard(
         userId = post.user_id,
@@ -397,6 +406,8 @@ fun SocialPostItem(
         postType = post.post_type,
         eventStartTime = post.event_start_at,
         eventEndTime = post.event_end_at,
+        pollOptions = pollOptions,
+        onPollOptionClick = onPollOptionClick,
         onUsernameClick = onUsernameClick,
         onReportClick = onReportClick,
         onCommentsClick = onCommentsClick,

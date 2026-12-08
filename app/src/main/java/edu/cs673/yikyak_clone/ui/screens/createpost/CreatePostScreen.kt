@@ -36,13 +36,15 @@ import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
@@ -54,14 +56,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import edu.cs673.yikyak_clone.data.getCurrentLocation
+import edu.cs673.yikyak_clone.data.repository.SupabasePollRepository
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
 import edu.cs673.yikyak_clone.data.util.combineDateTime
 import edu.cs673.yikyak_clone.data.util.timestampToText
-import java.util.Calendar
 import edu.cs673.yikyak_clone.ui.components.ChannelImage
 import edu.cs673.yikyak_clone.R
+import java.util.Calendar
 
 private const val MAX_POST_LENGTH = 200
 
@@ -76,10 +80,13 @@ fun CreatePostScreen(
 ) {
     val context = LocalContext.current
     val repository = remember { SupabasePostRepository(appContext = context.applicationContext) }
-    val viewModel = remember (channelId) { CreatePostViewModel(repository, channelId) }
+    val pollRepository = remember { SupabasePollRepository() }
+    val viewModel = remember (channelId) {
+        CreatePostViewModel(repository, channelId, pollRepository)
+    }
     val uiState = viewModel.uiState
     val postTypeExpanded = remember { mutableStateOf(false) }
-    val postTypeOptions = listOf("Post", "Event")
+    val postTypeOptions = listOf("Post", "Event", "Poll")
     val postTypeSelectedOption = remember { mutableIntStateOf(0) }
     val displayName = if (channelId == null) "Nearby" else (channelName ?: "Channel")
     val imagePicker = rememberLauncherForActivityResult(
@@ -168,6 +175,12 @@ fun CreatePostScreen(
                                         (!uiState.eventEndDateTime.isNullOrBlank()) &&
                                         // TODO: Add conditional for new event (end time is after start time)
                                         //uiState.eventStartDateTime < uiState.eventEndDateTime &&
+                                        !uiState.isLoading)
+                                ||
+                                (postTypeSelectedOption.intValue == 2 &&
+                                        uiState.postContent.isNotBlank() &&
+                                        uiState.postContent.length <= MAX_POST_LENGTH &&
+                                        uiState.pollOptions.count { it.isNotBlank() } >= MIN_POLL_OPTIONS &&
                                         !uiState.isLoading),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
@@ -258,7 +271,12 @@ fun CreatePostScreen(
                         )
                     }
                 },
-                placeholder = { Text("What's on your mind?") },
+                placeholder = {
+                    Text(
+                        if (postTypeSelectedOption.intValue == 2) "Ask a question..."
+                        else "What's on your mind?"
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -270,6 +288,13 @@ fun CreatePostScreen(
             // Only appears if post type is event
             if (postTypeSelectedOption.intValue == 1) {
                 TimeScreen(onUiAction = viewModel::onUiAction)
+            }
+            // Only appears if post type is poll
+            if (postTypeSelectedOption.intValue == 2) {
+                PollOptionFields(
+                    options = uiState.pollOptions,
+                    onUiAction = viewModel::onUiAction,
+                )
             }
 
             uiState.imageUri?.let { uri ->
@@ -452,5 +477,30 @@ fun DateTimeSelector(
             title = {  },
             // Display the time picker
         ) {TimePicker(state = timePickerState) }
+    }
+}
+
+@Composable
+private fun PollOptionFields(
+    options: List<String>,
+    onUiAction: (CreatePostUiAction) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEachIndexed { index, option ->
+            val label = if (index < MIN_POLL_OPTIONS) {
+                "Option ${index + 1}"
+            } else {
+                "Option ${index + 1} (optional)"
+            }
+            OutlinedTextField(
+                value = option,
+                onValueChange = { newText ->
+                    onUiAction(CreatePostUiAction.UpdatePollOption(index, newText))
+                },
+                label = { Text(label) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
