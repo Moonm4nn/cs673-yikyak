@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
+import kotlinx.datetime.Instant
+
 
 //Holds UI state, input validation, and calls repository to create posts
 
@@ -43,10 +45,53 @@ sealed interface CreatePostUiAction {
     object LocationFailed : CreatePostUiAction
 }
 
+
+internal fun validateEventDates(
+    startDateTime: String?,
+    endDateTime: String?,
+    now: Instant = Instant.fromEpochMilliseconds(
+        System.currentTimeMillis()
+    )
+): String? {
+
+    if (startDateTime.isNullOrBlank()) {
+        return "Please select an event start date and time"
+    }
+
+    if (endDateTime.isNullOrBlank()) {
+        return "Please select an event end date and time"
+    }
+
+    val start = runCatching {
+        Instant.parse(startDateTime)
+    }.getOrNull()
+        ?: return "Invalid event start date or time"
+
+    val end = runCatching {
+        Instant.parse(endDateTime)
+    }.getOrNull()
+        ?: return "Invalid event end date or time"
+
+    if (end <= start) {
+        return "Event end time must be after the start time"
+    }
+
+    if (end <= now) {
+        return "Event end time must be in the future"
+    }
+
+    return null
+}
+
 class CreatePostViewModel(
     private val postRepository: PostRepository,
     private val channelId: String? = null,
     private val pollRepository: PollRepository,
+    private val now: () -> Instant = {
+        Instant.fromEpochMilliseconds(
+            System.currentTimeMillis()
+        )
+    },
 ) : ViewModel() {
 
     var uiState by mutableStateOf(CreatePostUiState())
@@ -85,18 +130,21 @@ class CreatePostViewModel(
             is CreatePostUiAction.UpdatePostType -> {
                 uiState = uiState.copy(
                     postType = action.type,
+                    errorMessage = null
                 )
             }
 
             is CreatePostUiAction.UpdatePostEventStartDateTime -> {
                 uiState = uiState.copy(
                     eventStartDateTime = action.start,
+                    errorMessage = null
                 )
             }
 
             is CreatePostUiAction.UpdatePostEventEndDateTime -> {
                 uiState = uiState.copy(
                     eventEndDateTime = action.end,
+                    errorMessage = null
                 )
             }
 
@@ -139,6 +187,23 @@ class CreatePostViewModel(
                         postCreated = false
                     )
                     return
+                }
+
+
+                if (uiState.postType == "event") {
+                    val validationError = validateEventDates(
+                        startDateTime = uiState.eventStartDateTime,
+                        endDateTime = uiState.eventEndDateTime,
+                        now = now()
+                    )
+
+                    if (validationError != null) {
+                        uiState = uiState.copy(
+                            errorMessage = validationError,
+                            postCreated = false
+                        )
+                        return
+                    }
                 }
 
                 val pollOptions = uiState.pollOptions

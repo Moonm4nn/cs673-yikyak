@@ -64,7 +64,12 @@ class EventPostsTest {
             filterByVicinityAndExpiration = true
         )
 
-        val createVm = CreatePostViewModel(repo, pollRepository = FakePollRepository())
+        val createVm = CreatePostViewModel(
+            repo,
+            pollRepository = FakePollRepository(),
+            now = { beforeEnd }
+        )
+
         createVm.onUiAction(CreatePostUiAction.UpdatePostType("event"))
         createVm.onUiAction(CreatePostUiAction.UpdateLocation(eventLat, eventLng))
         createVm.onUiAction(CreatePostUiAction.UpdatePostContent("Festive Final Celebration"))

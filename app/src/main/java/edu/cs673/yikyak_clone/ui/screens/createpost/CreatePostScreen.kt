@@ -85,6 +85,16 @@ fun CreatePostScreen(
         CreatePostViewModel(repository, channelId, pollRepository)
     }
     val uiState = viewModel.uiState
+
+    val eventDatesError = if (uiState.postType == "event") {
+        validateEventDates(
+            startDateTime = uiState.eventStartDateTime,
+            endDateTime = uiState.eventEndDateTime
+        )
+    } else {
+        null
+    }
+
     val postTypeExpanded = remember { mutableStateOf(false) }
     val postTypeOptions = listOf("Post", "Event", "Poll")
     val postTypeSelectedOption = remember { mutableIntStateOf(0) }
@@ -162,26 +172,22 @@ fun CreatePostScreen(
                                 }
                             }
                         },
-                            enabled =
-                                (postTypeSelectedOption.intValue == 0 &&
-                                        uiState.postContent.isNotBlank() &&
-                                        uiState.postContent.length <= MAX_POST_LENGTH &&
-                                        !uiState.isLoading)
-                                ||
-                                (postTypeSelectedOption.intValue == 1 &&
-                                        uiState.postContent.isNotBlank() &&
-                                        uiState.postContent.length <= MAX_POST_LENGTH &&
-                                        (!uiState.eventStartDateTime.isNullOrBlank()) &&
-                                        (!uiState.eventEndDateTime.isNullOrBlank()) &&
-                                        // TODO: Add conditional for new event (end time is after start time)
-                                        //uiState.eventStartDateTime < uiState.eventEndDateTime &&
-                                        !uiState.isLoading)
-                                ||
-                                (postTypeSelectedOption.intValue == 2 &&
-                                        uiState.postContent.isNotBlank() &&
-                                        uiState.postContent.length <= MAX_POST_LENGTH &&
-                                        uiState.pollOptions.count { it.isNotBlank() } >= MIN_POLL_OPTIONS &&
-                                        !uiState.isLoading),
+
+                        enabled = !uiState.isLoading &&
+                                !uiState.postCreated &&
+                                uiState.postContent.isNotBlank() &&
+                                uiState.postContent.length <= MAX_POST_LENGTH &&
+                                when (uiState.postType) {
+                                    "event" -> eventDatesError == null
+
+                                    "poll" -> uiState.pollOptions.count {
+                                        it.isNotBlank()
+                                    } >= MIN_POLL_OPTIONS
+
+                                    "post" -> true
+
+                                    else -> false
+                                },
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         if (uiState.isLoading) {
@@ -288,7 +294,22 @@ fun CreatePostScreen(
             // Only appears if post type is event
             if (postTypeSelectedOption.intValue == 1) {
                 TimeScreen(onUiAction = viewModel::onUiAction)
+
+                if (
+                    !uiState.eventStartDateTime.isNullOrBlank() &&
+                    !uiState.eventEndDateTime.isNullOrBlank()
+                ) {
+                    eventDatesError?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
             }
+
             // Only appears if post type is poll
             if (postTypeSelectedOption.intValue == 2) {
                 PollOptionFields(
@@ -440,10 +461,15 @@ fun DateTimeSelector(
             },
             // Hide date picker and proceed to time picker
             confirmButton = {
-                TextButton(onClick = {
-                    showDatePicker.value = false
-                    showTimePicker.value = true
-                }) { Text("Select Date") }
+                TextButton(
+                    enabled = datePickerState.selectedDateMillis != null,
+                    onClick = {
+                        showDatePicker.value = false
+                        showTimePicker.value = true
+                    }
+                ) {
+                    Text("Select Date")
+                }
             }
         ) {
             // Display the date picker
