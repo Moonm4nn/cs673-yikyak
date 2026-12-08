@@ -1,6 +1,7 @@
 package edu.cs673.yikyak_clone.data.repository
 
 import android.net.Uri
+import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import edu.cs673.yikyak_clone.data.repository.PostRepository
 import kotlinx.datetime.Clock
@@ -26,7 +27,7 @@ class FakePostRepository(
     var lastPageSize: Int? = null
     var lastFeedLatitude: Double? = null
     var lastFeedLongitude: Double? = null
-    var lastSortByHot: Boolean? = null
+    var lastFeedSortMode: FeedSortMode? = null
     var lastChannelId: String? = null
     var lastGetPostsChannelId: String? = null
     val blockedUsersByBlocker = mutableMapOf<String, MutableSet<String>>()
@@ -76,7 +77,7 @@ class FakePostRepository(
         pageSize: Int,
         latitude: Double,
         longitude: Double,
-        sortByHot: Boolean,
+        sortMode: FeedSortMode,
         channelId: String?
     ): List<SocialPost> {
         getPostsCallCount++
@@ -84,7 +85,7 @@ class FakePostRepository(
         lastPageSize = pageSize
         lastFeedLatitude = latitude
         lastFeedLongitude = longitude
-        lastSortByHot = sortByHot
+        lastFeedSortMode = sortMode
         lastGetPostsChannelId = channelId
 
         val blocked = blockedUsersByBlocker[currentUserId].orEmpty()

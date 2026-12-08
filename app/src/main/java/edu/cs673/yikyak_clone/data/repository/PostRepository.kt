@@ -17,6 +17,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.os.Build
+import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
 import java.io.ByteArrayOutputStream
@@ -45,7 +46,7 @@ interface PostRepository {
         pageSize: Int,
         latitude: Double,
         longitude: Double,
-        sortByHot: Boolean,
+        sortMode: FeedSortMode,
         channelId: String? = null,
     ): List<SocialPost>
 
@@ -70,8 +71,6 @@ class SupabasePostRepository(
     private val supabase: SupabaseClient = SupabaseClientProvider.client,
     private val appContext: Context? = null
 ) : PostRepository {
-
-    val TAG = "SupabasePostRepository"
 
     override suspend fun createPost(
         postContent: String,
@@ -122,7 +121,7 @@ class SupabasePostRepository(
         pageSize: Int,
         latitude: Double,
         longitude: Double,
-        sortByHot: Boolean,
+        sortMode: FeedSortMode,
         channelId: String?,
     ): List<SocialPost> {
         // Calculate the index range of posts to fetch
@@ -139,7 +138,7 @@ class SupabasePostRepository(
                 put("rad_km", 5.0)
                 put("page_offset", fromPostIndex)
                 put("page_limit", toPostIndex)
-                put("sort_by_hot", sortByHot)
+                put("sort_mode", sortMode.apiValue)
             }
         )
 
