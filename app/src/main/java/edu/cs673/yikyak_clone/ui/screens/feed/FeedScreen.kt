@@ -34,7 +34,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
@@ -65,14 +64,13 @@ fun FeedScreen(
     userSessionViewModel: UserSessionViewModel,
     onPostClick: (String) -> Unit,
     onSearchChannelsClick: () -> Unit = {},
-    onCreatePostClick: (channelId: String?, channelName: String?) -> Unit = { _, _ -> }
+    onCreatePostClick: (channelId: String?, channelName: String?) -> Unit = { _, _ -> },
+    selectedChannelId: String?,
+    onChannelSelected: (String?) -> Unit,
 ) {
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-
-    // null = public (nearby) feed, otherwise the id of the selected channel
-    var selectedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val channelListViewModel = remember { ChannelListViewModel(SupabaseChannelRepository()) }
     val channelState = channelListViewModel.uiState
@@ -118,7 +116,7 @@ fun FeedScreen(
                     icon = { ChannelImage("Nearby") },
                     selected = selectedChannelId == null,
                     onClick = {
-                        selectedChannelId = null
+                        onChannelSelected(null)
                         scope.launch { drawerState.close() }
                     },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
@@ -142,7 +140,7 @@ fun FeedScreen(
                         icon = { ChannelImage(channel.name) },
                         selected = selectedChannelId == channel.id,
                         onClick = {
-                            selectedChannelId = channel.id
+                            onChannelSelected(channel.id)
                             scope.launch { drawerState.close() }
                         },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
