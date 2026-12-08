@@ -9,6 +9,7 @@ import edu.cs673.yikyak_clone.data.model.Comment
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import edu.cs673.yikyak_clone.data.repository.CommentRepository
 import edu.cs673.yikyak_clone.data.repository.PostRepository
+import edu.cs673.yikyak_clone.data.repository.VoteRepository
 import kotlinx.coroutines.launch
 
 data class ViewPostUiState(
@@ -18,12 +19,14 @@ data class ViewPostUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val post: SocialPost? = null,
+    val isVoting: Boolean = false,
 )
 
 class ViewPostViewModel(
     private val postId: String,
     private val postRepository: PostRepository,
     private val commentRepository: CommentRepository,
+    private val voteRepository: VoteRepository,
 ) : ViewModel() {
     var uiState by mutableStateOf(ViewPostUiState())
         private set
@@ -58,6 +61,51 @@ class ViewPostViewModel(
         }
     }
 
+
+    fun onVote(tapped: Int) {
+        val post = uiState.post ?: return
+
+        // Prevent invalid votes and overlapping requests
+        if (tapped !in listOf(-1, 1)) return
+        if (uiState.isVoting || uiState.isLoading) return
+
+        // Tapping the same arrow removes the vote
+        val newVote = if (post.userVote == tapped) 0 else tapped
+        val delta = newVote - post.userVote
+
+        // Optimistically update the UI
+        uiState = uiState.copy(
+            post = post.copy(
+                userVote = newVote,
+                score = post.score + delta
+            ),
+            isVoting = true,
+            errorMessage = null
+        )
+
+        viewModelScope.launch {
+            try {
+                voteRepository.castVote(
+                    targetType = "post",
+                    targetId = post.id,
+                    value = newVote
+                ).onFailure {
+                    // Restore previous vote and score
+                    uiState = uiState.copy(
+                        post = uiState.post?.copy(
+                            userVote = post.userVote,
+                            score = post.score
+                        ),
+                        errorMessage = "Couldn't register your vote. Please try again."
+                    )
+                }
+            } finally {
+                uiState = uiState.copy(isVoting = false)
+            }
+        }
+    }
+
+
     fun onCommentTextChange(text: String) {
         uiState = uiState.copy(commentText = text)
     }
@@ -71,6 +119,8 @@ class ViewPostViewModel(
     }
 
     fun onSendClick() {
+        if (uiState.isVoting || uiState.isLoading) return
+
         val content = uiState.commentText.trim()
 
         if (content.isEmpty()) return
@@ -88,6 +138,13 @@ class ViewPostViewModel(
                     uiState = uiState.copy(isLoading = false, errorMessage = "Couldn't post comment")
                 }
         }
+    }
+
+    /** error message
+     *
+     */
+    fun clearError() {
+        uiState = uiState.copy(errorMessage = null)
     }
 
 }

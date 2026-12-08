@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import edu.cs673.yikyak_clone.data.repository.SupabaseCommentRepository
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
+import edu.cs673.yikyak_clone.data.repository.SupabaseVoteRepository
 import edu.cs673.yikyak_clone.ui.components.ReportDialog
 import edu.cs673.yikyak_clone.ui.components.SocialPostCard
 import kotlinx.coroutines.launch
@@ -35,15 +37,29 @@ fun ViewPostScreen(
     onBackClick: () -> Unit
 ) {
     val postRepository = remember { SupabasePostRepository() }
-    val viewModel = remember {
+    val viewModel = remember(postId) {
         ViewPostViewModel(
             postId,
             postRepository,
             SupabaseCommentRepository(),
+            SupabaseVoteRepository(),
         )
     }
     val uiState = viewModel.uiState
     val context = LocalContext.current
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            Toast.makeText(
+                context,
+                message,
+                Toast.LENGTH_SHORT
+            ).show()
+
+            viewModel.clearError()
+        }
+    }
+
     val scope = rememberCoroutineScope()
     var reportTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -72,6 +88,7 @@ fun ViewPostScreen(
                 val post = uiState.post
                 if (post != null) {
                     item {
+
                         SocialPostCard(
                             userId = post.user_id,
                             username = post.username,
@@ -79,14 +96,28 @@ fun ViewPostScreen(
                             latitude = post.latitude,
                             longitude = post.longitude,
                             score = post.score,
-                            userVote = 0,
+                            userVote = post.userVote,
                             commentCount = post.comment_count,
                             postType = post.post_type,
                             isRemoved = post.is_removed,
                             createdAt = post.created_at,
-                            onReportClick = { reportTarget = "post" to post.id },
-                            onUpvote = { },
-                            onDownvote = { },
+
+                            imagePath = post.imagePath,
+                            eventStartTime = post.event_start_at,
+                            eventEndTime = post.event_end_at,
+                            isTrending = post.isTrending,
+
+                            onReportClick = {
+                                reportTarget = "post" to post.id
+                            },
+
+                            onUpvote = {
+                                viewModel.onVote(1)
+                            },
+
+                            onDownvote = {
+                                viewModel.onVote(-1)
+                            },
                         )
                     }
                 }
