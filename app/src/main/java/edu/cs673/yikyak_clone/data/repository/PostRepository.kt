@@ -124,11 +124,9 @@ class SupabasePostRepository(
         sortMode: FeedSortMode,
         channelId: String?,
     ): List<SocialPost> {
-        // Calculate the index range of posts to fetch
-        val fromPostIndex = pageNum * pageSize
-        val toPostIndex = fromPostIndex + pageSize - 1
 
-        // Fetch posts within the specified radius
+        val offset = pageNum * pageSize
+
         val jsonArrayResult = supabase.postgrest.rpc(
             function = "get_posts_within_radius",
             parameters = buildJsonObject {
@@ -136,14 +134,12 @@ class SupabasePostRepository(
                 put("u_lng", longitude)
                 put("p_channel_id", channelId)
                 put("rad_km", 5.0)
-                put("page_offset", fromPostIndex)
-                put("page_limit", toPostIndex)
+                put("page_offset", offset)
+                put("page_limit", pageSize)
                 put("sort_mode", sortMode.apiValue)
             }
         )
 
-
-        // Convert the JSON array to a list of posts and return it
         return jsonArrayResult.decodeList<SocialPost>()
     }
 
