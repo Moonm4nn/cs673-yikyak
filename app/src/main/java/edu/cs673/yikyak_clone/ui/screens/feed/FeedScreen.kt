@@ -59,6 +59,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.material3.AlertDialog
 import android.widget.Toast
 import edu.cs673.yikyak_clone.ui.components.ReportDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 
 @Composable
 fun FeedScreen(
@@ -196,6 +198,7 @@ fun FeedScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeedContent(
     userSessionViewModel: UserSessionViewModel,
@@ -216,6 +219,19 @@ private fun FeedContent(
     val scope = rememberCoroutineScope()
     var postToReport by remember { mutableStateOf<SocialPost?>(null) }
 
+    // Producing error message
+    LaunchedEffect(uiState.errorMessage) {
+        val message = uiState.errorMessage
+
+        if (message != null && uiState.posts.isNotEmpty()) {
+            Toast.makeText(
+                context,
+                message,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     // Get user's location and trigger initial load when feed opens
     LaunchedEffect(latitude, longitude) {
         val lat = latitude
@@ -235,15 +251,27 @@ private fun FeedContent(
     }
 
     // Monitor list scrolling position to load subsequent database chunks
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { lastIndex ->
-                // If the last visible item is close to the end of the list, load more data
-                if (lastIndex != null && lastIndex >= uiState.posts.size - 3) {
-                    viewModel.onUiAction(FeedUiAction.LoadNextPage)
-                }
+    LaunchedEffect(listState, viewModel) {
+        snapshotFlow {
+            val state = viewModel.uiState
+            val lastIndex = listState.layoutInfo
+                .visibleItemsInfo.lastOrNull()?.index
+
+            lastIndex != null &&
+                    state.posts.isNotEmpty() &&
+                    !state.isLoading &&
+                    !state.isRefreshing &&
+                    !state.endReached &&
+                    lastIndex >= state.posts.size - 3
+        }.collect { shouldLoadMore ->
+            if (shouldLoadMore) {
+                viewModel.onUiAction(
+                    FeedUiAction.LoadNextPage
+                )
             }
+        }
     }
+
     Column(
         modifier = Modifier.fillMaxSize()
             .fillMaxSize()
@@ -266,18 +294,80 @@ private fun FeedContent(
                 }
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding()
-        )
-        {
-            // Display Loading Indicator while posts are being loaded
-            if (uiState.isLoading && uiState.posts.isEmpty()) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = {
+                viewModel.onUiAction(FeedUiAction.RefreshFeed)
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(uiState.posts, key = { it.id }) { post ->
+                    SocialPostItem(
+                        post = post,
+                        pollOptions = uiState.pollOptions[post.id],
+
+                        onPollOptionClick = { optionId ->
+                            viewModel.onPollVote(post.id, optionId)
+                        },
+
+                        onUsernameClick = {
+                            viewModel.onUiAction(
+                                FeedUiAction.RequestBlockUser(post)
+                            )
+                        },
+
+                        onReportClick = {
+                            postToReport = post
+                        },
+
+                        onCommentsClick = {
+                            onPostClick(post.id)
+                        },
+
+                        onUpvote = {
+                            viewModel.onVote(post.id, 1)
+                        },
+
+                        onDownvote = {
+                            viewModel.onVote(post.id, -1)
+                        }
+                    )
+                }
+
+                // Existing bottom loading indicator
+                if (uiState.isLoading && uiState.posts.isNotEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+                }
             }
-            // Display Error Message if it exists
-            else if (!uiState.errorMessage.isNullOrBlank() && uiState.posts.isEmpty()) {
+
+            // Initial loading indicator
+            if (uiState.isLoading && uiState.posts.isEmpty()) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            // Error message
+            else if (
+                !uiState.errorMessage.isNullOrBlank() &&
+                uiState.posts.isEmpty()
+            ) {
                 Text(
                     text = uiState.errorMessage,
                     color = MaterialTheme.colorScheme.error,
@@ -287,56 +377,25 @@ private fun FeedContent(
                     textAlign = TextAlign.Center
                 )
             }
-            else if (uiState.latitude != null && !uiState.isLoading && uiState.posts.isEmpty()) {
+
+            // Empty feed message
+            else if (
+                uiState.latitude != null &&
+                !uiState.isLoading &&
+                !uiState.isRefreshing &&
+                uiState.posts.isEmpty()
+            ) {
                 Text(
                     text = if (uiState.sortMode == FeedSortMode.TRENDING)
-                        "Nothing trending right now" else "No posts nearby yet",
+                        "Nothing trending right now"
+                    else
+                        "No posts nearby yet",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(16.dp),
                     textAlign = TextAlign.Center
                 )
-            }
-            // Display Feed of Posts if everything is ready
-            else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize()
-                )
-                {
-                    // Display each Social Post identified by their ID
-                    items(uiState.posts, key = { it.id }) { post ->
-                        SocialPostItem(
-                            post = post,
-                            pollOptions = uiState.pollOptions[post.id],
-                            onPollOptionClick = { optionId -> viewModel.onPollVote(post.id, optionId) },
-                            onUsernameClick = {
-                                viewModel.onUiAction(FeedUiAction.RequestBlockUser(post))
-                            },
-                            onReportClick = {
-                                postToReport = post
-                            },
-                            onCommentsClick = { onPostClick(post.id) },
-                            onUpvote = { viewModel.onVote(post.id, 1) },
-                            onDownvote = { viewModel.onVote(post.id, -1) }
-                        )
-                    }
-
-                    // Loading indicator displayed at the bottom of the list during lazy pagination
-                    if (uiState.isLoading && uiState.posts.isNotEmpty()) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(strokeWidth = 2.dp)
-                            }
-                        }
-                    }
-                }
             }
         }
     }
