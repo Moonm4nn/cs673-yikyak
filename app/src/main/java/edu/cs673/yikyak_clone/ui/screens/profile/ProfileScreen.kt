@@ -17,6 +17,7 @@ import edu.cs673.yikyak_clone.ui.components.GeotaggedPostScreen
 import edu.cs673.yikyak_clone.ui.components.ProfileImage
 import edu.cs673.yikyak_clone.ui.components.SocialPostCard
 import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
+import edu.cs673.yikyak_clone.data.avatarImageUrl
 
 // ProfileScreen.kt
 @Composable
@@ -59,7 +60,11 @@ fun ProfileScreen(
                 )
             }
         }
-        ProfileImage()
+        ProfileImage(
+            imageModel = profile?.avatarPath?.let {
+                avatarImageUrl(it)
+            }
+        )
 
         Text(text = profile?.username ?: "Loading...")
         Text(text = "${profile?.karma ?: "0"}")
