@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.components
 
+import androidx.compose.foundation.background
 import edu.cs673.yikyak_clone.R
 import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.ui.theme.UpvoteGreen
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.rotate
@@ -18,8 +20,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import edu.cs673.yikyak_clone.data.util.instantToText
+import edu.cs673.yikyak_clone.data.util.timestampToText
+import edu.cs673.yikyak_clone.ui.theme.TrendingBadgeBackground
+import edu.cs673.yikyak_clone.ui.theme.TrendingBadgeText
 import kotlinx.datetime.Instant
 
 
@@ -49,6 +55,7 @@ fun SocialPostCard(
     onCommentsClick: () -> Unit = {},
     onUpvote: () -> Unit,
     onDownvote: () -> Unit,
+    isTrending: Boolean = false
 ) {
     Card(
         modifier = Modifier
@@ -59,6 +66,9 @@ fun SocialPostCard(
         )
     ) {
         Column {
+            if (isTrending) {
+                TrendingBadge(modifier = Modifier.padding(start = 12.dp, top = 12.dp))
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -186,6 +196,25 @@ private fun PollOptionRow(option: PollOption, totalVotes: Int, onClick: () -> Un
                 .fillMaxWidth()
                 .padding(top = 4.dp)
                 .height(6.dp),
+        )
+    }
+}
+
+@Composable
+fun TrendingBadge(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+//            .background(TrendingBadgeBackground, RoundedCornerShape(50))
+//            .padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("🔥", fontSize = 12.sp)
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = "Trending",
+            color = TrendingBadgeText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
         )
     }
 }

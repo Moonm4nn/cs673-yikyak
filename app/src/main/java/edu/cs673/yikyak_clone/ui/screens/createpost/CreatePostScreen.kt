@@ -57,6 +57,7 @@ import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import edu.cs673.yikyak_clone.data.getCurrentLocation
 import edu.cs673.yikyak_clone.data.repository.SupabasePollRepository
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
@@ -130,17 +131,22 @@ fun CreatePostScreen(
                         text = ("New " + postTypeOptions[postTypeSelectedOption.intValue]),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier
-                            .weight(2f)
                             .padding(horizontal = 4.dp, vertical = 8.dp),
                     )
-                    ChannelImage(displayName)
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 12.dp)
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        ChannelImage(displayName)
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                     Button(
                         onClick = {
                             val lat = sharedLat ?: uiState.latitude

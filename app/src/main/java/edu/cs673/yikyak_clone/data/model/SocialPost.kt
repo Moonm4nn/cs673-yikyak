@@ -21,5 +21,6 @@ data class SocialPost(
     val event_end_at: Instant? = null,
     val is_removed: Boolean = false,
     val created_at: Instant,
-    @SerialName("image_path") val imagePath: String? = null
+    @SerialName("image_path") val imagePath: String? = null,
+    @SerialName("is_trending") val isTrending: Boolean = false
 )

@@ -1,5 +1,6 @@
 package edu.cs673.yikyak_clone.ui.screens.feed
 import edu.cs673.yikyak_clone.data.model.PollOption
+import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.model.SocialPost
 import edu.cs673.yikyak_clone.data.repository.FakePollRepository
 import edu.cs673.yikyak_clone.data.repository.FakePostRepository
@@ -293,15 +294,15 @@ class FeedViewModelTest {
 
         // Sort by Hot
         viewModel.onUiAction(
-            FeedUiAction.SetSortByHot(true)
+            FeedUiAction.SetSortMode(FeedSortMode.HOT)
         )
 
         // Verify two getPosts calls were made
         assertEquals(2, postRepository.getPostsCallCount)
 
         // Verify hot sorting
-        assertEquals(true, postRepository.lastSortByHot)
-        assertEquals(true, viewModel.uiState.sortByHot)
+        assertEquals(FeedSortMode.HOT, postRepository.lastFeedSortMode)
+        assertEquals(FeedSortMode.HOT, viewModel.uiState.sortMode)
 
         // Verify two posts were loaded
         assertEquals(2, viewModel.uiState.posts.size)
@@ -334,20 +335,20 @@ class FeedViewModelTest {
 
         // Sort by Hot
         viewModel.onUiAction(
-            FeedUiAction.SetSortByHot(true)
+            FeedUiAction.SetSortMode(FeedSortMode.HOT)
         )
 
-        // Back to Sort by New
+        // Sort by New
         viewModel.onUiAction(
-            FeedUiAction.SetSortByHot(false)
+            FeedUiAction.SetSortMode(FeedSortMode.NEW)
         )
 
         // Verify three getPosts calls were made
         assertEquals(3, postRepository.getPostsCallCount)
 
         // Verify new sorting
-        assertEquals(false, postRepository.lastSortByHot)
-        assertEquals(false, viewModel.uiState.sortByHot)
+        assertEquals(FeedSortMode.NEW, postRepository.lastFeedSortMode)
+        assertEquals(FeedSortMode.NEW, viewModel.uiState.sortMode)
 
         // Verify two posts were loaded
         assertEquals(2, viewModel.uiState.posts.size)

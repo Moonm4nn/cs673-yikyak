@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import edu.cs673.yikyak_clone.data.repository.PollRepository
+import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.repository.PostRepository
 import edu.cs673.yikyak_clone.data.repository.VoteRepository
 import kotlinx.coroutines.launch
@@ -19,7 +20,7 @@ data class FeedUiState(
     val posts: List<SocialPost> = emptyList(),
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val sortByHot: Boolean = false,
+    val sortMode: FeedSortMode = FeedSortMode.NEW,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
@@ -31,7 +32,7 @@ data class FeedUiState(
 // Create interface for feed screen actions
 sealed interface FeedUiAction {
     data class UpdateLocation(val lat: Double, val lng: Double) : FeedUiAction
-    data class SetSortByHot(val isHot: Boolean) : FeedUiAction
+    data class SetSortMode(val mode: FeedSortMode) : FeedUiAction
     object LoadNextPage : FeedUiAction
     object RefreshFeed : FeedUiAction
     data class RequestBlockUser(val post: SocialPost) : FeedUiAction
@@ -134,11 +135,11 @@ class FeedViewModel(
                     loadPosts(isRefresh = false, isNextPage = false)
                 }
             }
-            is FeedUiAction.SetSortByHot -> {
+            is FeedUiAction.SetSortMode -> {
                 //  Copy sort order if updated
-                if (uiState.sortByHot != action.isHot) {
+                if (uiState.sortMode != action.mode) {
                     uiState = uiState.copy(
-                        sortByHot = action.isHot,
+                        sortMode = action.mode,
                         posts = emptyList(),
                         endReached = false,
                         errorMessage = null
@@ -180,7 +181,7 @@ class FeedViewModel(
         // Ignore if no location available
         val latitude = uiState.latitude ?: return
         val longitude = uiState.longitude ?: return
-        val sortByHot = uiState.sortByHot
+        val sortMode = uiState.sortMode
 
         // Ignore if already loading
         if (isFetchLocked || (isNextPage && uiState.endReached)) return
@@ -210,7 +211,7 @@ class FeedViewModel(
                     pageSize = pageSize,
                     latitude = latitude,
                     longitude = longitude,
-                    sortByHot = sortByHot,
+                    sortMode = sortMode,
                     channelId = channelId
                 )
 
