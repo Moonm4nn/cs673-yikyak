@@ -2,25 +2,18 @@ package edu.cs673.yikyak_clone.data.repository
 
 import android.content.Context
 import android.net.Uri
+import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.model.SocialPost
+import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
+import edu.cs673.yikyak_clone.data.util.compressToJpeg
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Order
-import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.os.Build
-import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
-import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.util.UUID
 
 /*
@@ -188,27 +181,27 @@ class SupabasePostRepository(
     }
 }
 
-private fun compressToJpeg(context: Context, uri: Uri, maxSide: Int = 1080, quality: Int = 85): ByteArray {
-    val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
-        val source = ImageDecoder.createSource(context.contentResolver, uri)
-        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val longest = maxOf(info.size.width, info.size.height)
-            if (longest > maxSide) {
-                val scale = maxSide.toFloat() / longest
-                decoder.setTargetSize(
-                    (info.size.width * scale).toInt(),
-                    (info.size.height * scale).toInt()
-                )
-            }
-        }
-    } else {
-        val decoded = context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }
-        val longest = maxOf(decoded.width, decoded.height)
-        if (longest > maxSide) {
-            val scale = maxSide.toFloat() / longest
-            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
-        } else decoded
-    }
-    return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
-}
+//private fun compressToJpeg(context: Context, uri: Uri, maxSide: Int = 1080, quality: Int = 85): ByteArray {
+//    val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
+//        val source = ImageDecoder.createSource(context.contentResolver, uri)
+//        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+//            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+//            val longest = maxOf(info.size.width, info.size.height)
+//            if (longest > maxSide) {
+//                val scale = maxSide.toFloat() / longest
+//                decoder.setTargetSize(
+//                    (info.size.width * scale).toInt(),
+//                    (info.size.height * scale).toInt()
+//                )
+//            }
+//        }
+//    } else {
+//        val decoded = context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }
+//        val longest = maxOf(decoded.width, decoded.height)
+//        if (longest > maxSide) {
+//            val scale = maxSide.toFloat() / longest
+//            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
+//        } else decoded
+//    }
+//    return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+//}

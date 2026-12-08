@@ -23,6 +23,12 @@ interface UserRepository {
     suspend fun unblockUser(blockedUserId: String)
 
     suspend fun ensureProfile(userId: String)
+
+    suspend fun updateProfile(
+        userId: String,
+        username: String,
+        avatarBytes: ByteArray? = null
+    ): Result<User>
 }
 
 class InMemoryUserRepository(
@@ -98,5 +104,34 @@ class InMemoryUserRepository(
 
     override suspend fun unblockUser(blockedUserId: String) {
         blockedUsers.removeAll { it.blocked_id == blockedUserId }
+    }
+
+    override suspend fun updateProfile(
+        userId: String,
+        username: String,
+        avatarBytes: ByteArray?
+    ): Result<User> = runCatching {
+
+        val normalizedUsername = username.trim()
+
+        require(normalizedUsername.length in 1..30) {
+            "Username must contain 1-30 characters"
+        }
+
+        val existingUser = users[userId]
+            ?: error("User not found")
+
+        val updatedUser = existingUser.copy(
+            username = normalizedUsername,
+            avatarPath = if (avatarBytes != null) {
+                "$userId/test-avatar.jpg"
+            } else {
+                existingUser.avatarPath
+            }
+        )
+
+        users[userId] = updatedUser
+
+        updatedUser
     }
 }
