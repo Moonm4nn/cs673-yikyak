@@ -118,6 +118,8 @@ fun ViewPostScreen(
                             onDownvote = {
                                 viewModel.onVote(-1)
                             },
+
+                            avatarPath = post.avatarPath,
                         )
                     }
                 }
