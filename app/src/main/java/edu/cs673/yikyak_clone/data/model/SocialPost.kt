@@ -1,8 +1,8 @@
 package edu.cs673.yikyak_clone.data.model
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerialName
 import kotlinx.datetime.Instant
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class SocialPost(
@@ -21,6 +21,10 @@ data class SocialPost(
     val event_end_at: Instant? = null,
     val is_removed: Boolean = false,
     val created_at: Instant,
-    @SerialName("image_path") val imagePath: String? = null,
-    @SerialName("is_trending") val isTrending: Boolean = false
+    @SerialName("image_path")
+    val imagePath: String? = null,
+    @SerialName("is_trending")
+    val isTrending: Boolean = false,
+    @SerialName("avatar_path")
+    val avatarPath: String? = null
 )

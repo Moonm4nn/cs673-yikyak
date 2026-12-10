@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import edu.cs673.yikyak_clone.R
@@ -24,7 +25,8 @@ fun ProfileImage(
     contentDescription: String? =
         "Profile picture",
     imageModel: Any? = null,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    size: Dp = 120.dp
 ) {
 
     val placeholder = painterResource(id = imageId)
@@ -43,7 +45,7 @@ fun ProfileImage(
         fallback = placeholder,
         contentScale = ContentScale.Crop,
         modifier = modifier
-            .size(120.dp)
+            .size(size)
             .clip(CircleShape)
             .then(clickModifier)
             .border(
