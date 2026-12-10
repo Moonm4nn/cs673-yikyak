@@ -1,11 +1,11 @@
 package edu.cs673.yikyak_clone.data.util
 
+import kotlinx.datetime.Instant
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.Date
-import kotlinx.datetime.Instant
 
 // Combine UTC dateMillis with local hour/minute to Supabase timestamptz string
 fun combineDateTime(dateMillis: Long, hour: Int, minute: Int): String {
@@ -71,7 +71,7 @@ fun instantToText(instant: Instant?): String {
     // If instant is null, return empty string
     if (instant == null) return ""
 
-    // Create a instant to human-readable formatter
+    // Create an instant to human-readable formatter
     val formatter = SimpleDateFormat(
         "MMM dd, yyyy 'at' h:mm a",
         Locale.getDefault()
@@ -80,4 +80,34 @@ fun instantToText(instant: Instant?): String {
     // Convert Instant to Date and format it
     val date = Date(instant.toEpochMilliseconds())
     return formatter.format(date)
+}
+
+/**Converts a post creation timestamp to a relative time string.
+ *
+ */
+fun relativeTimeText(
+    instant: Instant,
+    nowMillis: Long = System.currentTimeMillis()
+): String {
+
+    val elapsedSeconds = (
+            (nowMillis - instant.toEpochMilliseconds()) / 1000
+            ).coerceAtLeast(0)
+
+    return when {
+        elapsedSeconds < 60 ->
+            "Just now"
+
+        elapsedSeconds < 3600 ->
+            "${elapsedSeconds / 60}m ago"
+
+        elapsedSeconds < 86400 ->
+            "${elapsedSeconds / 3600}h ago"
+
+        elapsedSeconds < 604800 ->
+            "${elapsedSeconds / 86400}d ago"
+
+        else ->
+            instantToText(instant)
+    }
 }

@@ -38,11 +38,11 @@ import edu.cs673.yikyak_clone.data.avatarImageUrl
 import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.data.postImageUrl
 import edu.cs673.yikyak_clone.data.util.instantToText
+import edu.cs673.yikyak_clone.data.util.relativeTimeText
 import edu.cs673.yikyak_clone.ui.theme.DownvoteRed
 import edu.cs673.yikyak_clone.ui.theme.TrendingBadgeText
 import edu.cs673.yikyak_clone.ui.theme.UpvoteGreen
 import kotlinx.datetime.Instant
-
 
 @Composable
 fun SocialPostCard(
@@ -109,12 +109,23 @@ fun SocialPostCard(
                         contentDescription = "$username's profile picture"
                     )
 
-                    Text(
-                        text = username,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+
+                        Text(
+                            text = username,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Text(
+                            text = relativeTimeText(createdAt),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 TextButton(onClick = onReportClick) {
