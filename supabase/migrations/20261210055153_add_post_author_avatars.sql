@@ -348,3 +348,5 @@ from public, anon, authenticated;
 
 grant execute on function public.get_user_posts(uuid)
 to authenticated;
+
+notify pgrst, 'reload schema';
