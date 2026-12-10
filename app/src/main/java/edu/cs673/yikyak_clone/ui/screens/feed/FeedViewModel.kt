@@ -158,17 +158,39 @@ class FeedViewModel(
                 uiState = uiState.copy(postToBlockUser = null)
             }
             is FeedUiAction.ConfirmBlockUser -> {
-                val targetPost = uiState.postToBlockUser ?: return
-                uiState = uiState.copy(postToBlockUser = null)
+
+                val targetPost =
+                    uiState.postToBlockUser ?: return
+
+                uiState = uiState.copy(
+                    postToBlockUser = null
+                )
+
                 viewModelScope.launch {
+
                     try {
-                        repository.blockUser(targetPost.user_id)
-                        uiState = uiState.copy(
-                            posts = uiState.posts.filterNot { it.user_id == targetPost.user_id }
+
+                        repository.blockUser(
+                            targetPost.user_id
                         )
-                    } catch (e: Exception) {
+
                         uiState = uiState.copy(
-                            errorMessage = e.localizedMessage ?: "Failed to block user"
+                            posts = uiState.posts.filterNot {
+                                it.user_id == targetPost.user_id
+                            }
+                        )
+
+                        loadPosts(
+                            isRefresh = true,
+                            isNextPage = false
+                        )
+
+                    } catch (e: Exception) {
+
+                        uiState = uiState.copy(
+                            errorMessage =
+                                e.localizedMessage
+                                    ?: "Failed to block user"
                         )
                     }
                 }

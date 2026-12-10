@@ -51,6 +51,7 @@ import edu.cs673.yikyak_clone.data.getCurrentLocation
 import edu.cs673.yikyak_clone.data.model.FeedSortMode
 import edu.cs673.yikyak_clone.data.model.PollOption
 import edu.cs673.yikyak_clone.data.model.SocialPost
+import edu.cs673.yikyak_clone.data.remote.SupabaseClientProvider
 import edu.cs673.yikyak_clone.data.repository.SupabaseChannelRepository
 import edu.cs673.yikyak_clone.data.repository.SupabasePollRepository
 import edu.cs673.yikyak_clone.data.repository.SupabasePostRepository
@@ -60,6 +61,7 @@ import edu.cs673.yikyak_clone.ui.components.ReportDialog
 import edu.cs673.yikyak_clone.ui.components.SocialPostCard
 import edu.cs673.yikyak_clone.ui.components.UserSessionViewModel
 import edu.cs673.yikyak_clone.ui.screens.channel.ChannelListViewModel
+import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.launch
 
 @Composable
@@ -214,6 +216,7 @@ private fun FeedContent(
         FeedViewModel(postRepository, voteRepository, pollRepository, channelId)
     }
     val uiState = viewModel.uiState
+    val currentUserId = SupabaseClientProvider.client.auth.currentUserOrNull()?.id
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -309,6 +312,11 @@ private fun FeedContent(
                 items(uiState.posts, key = { it.id }) { post ->
                     SocialPostItem(
                         post = post,
+
+                        canModeratePost =
+                            currentUserId != null &&
+                                    post.user_id != currentUserId,
+
                         pollOptions = uiState.pollOptions[post.id],
 
                         onPollOptionClick = { optionId ->
@@ -316,13 +324,26 @@ private fun FeedContent(
                         },
 
                         onUsernameClick = {
-                            viewModel.onUiAction(
-                                FeedUiAction.RequestBlockUser(post)
-                            )
+
+                            if (
+                                currentUserId != null &&
+                                post.user_id != currentUserId
+                            ) {
+
+                                viewModel.onUiAction(
+                                    FeedUiAction.RequestBlockUser(post)
+                                )
+                            }
                         },
 
                         onReportClick = {
-                            postToReport = post
+
+                            if (
+                                currentUserId != null &&
+                                post.user_id != currentUserId
+                            ) {
+                                postToReport = post
+                            }
                         },
 
                         onCommentsClick = {
@@ -414,23 +435,48 @@ private fun FeedContent(
     }
 
     postToReport?.let { targetPost ->
+
         ReportDialog(
             title = "Report Post",
+
             onConfirmReport = { reason ->
+
                 scope.launch {
+
                     runCatching {
+
                         postRepository.reportContent(
                             targetType = "post",
                             targetId = targetPost.id,
                             reason = reason
                         )
+
                     }.onSuccess {
-                        Toast.makeText(context, "Post reported", Toast.LENGTH_SHORT).show()
-                    }.onFailure { e ->
-                        Toast.makeText(context, e.message ?: "Failed to report post", Toast.LENGTH_SHORT).show()
+
+                        Toast.makeText(
+                            context,
+                            "Post reported",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        viewModel.onUiAction(
+                            FeedUiAction.RefreshFeed
+                        )
+
+                    }.onFailure { error ->
+
+                        Toast.makeText(
+                            context,
+
+                            error.message
+                                ?: "Failed to report post",
+
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             },
+
             onDismiss = {
                 postToReport = null
             }
@@ -449,6 +495,7 @@ fun SocialPostItem(
     onDownvote: () -> Unit = {},
     pollOptions: List<PollOption>? = null,
     onPollOptionClick: (String) -> Unit = {},
+    canModeratePost: Boolean = true
     ) {
     SocialPostCard(
         userId = post.user_id,
