@@ -69,7 +69,12 @@ fun SocialPostCard(
     onUpvote: () -> Unit,
     onDownvote: () -> Unit,
     isTrending: Boolean = false,
-    avatarPath: String? = null
+    avatarPath: String? = null,
+
+    showReportAction: Boolean = true,
+    showVoteActions: Boolean = true,
+    enableUsernameAction: Boolean = true,
+    showCommentsAction: Boolean = true
 ) {
     Card(
         modifier = Modifier
@@ -90,10 +95,14 @@ fun SocialPostCard(
 
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClick = onUsernameClick),
+                        .clickable(
+                            enabled = enableUsernameAction,
+                            onClick = onUsernameClick
+                        ),
 
                     verticalAlignment = Alignment.CenterVertically,
 
@@ -105,8 +114,11 @@ fun SocialPostCard(
                         imageModel = avatarPath?.let {
                             avatarImageUrl(it)
                         },
+
                         size = 40.dp,
-                        contentDescription = "$username's profile picture"
+
+                        contentDescription =
+                            "$username's profile picture"
                     )
 
                     Column(
@@ -128,8 +140,11 @@ fun SocialPostCard(
                     }
                 }
 
-                TextButton(onClick = onReportClick) {
-                    Text("Report")
+                if (showReportAction) {
+
+                    TextButton(onClick = onReportClick) {
+                        Text("Report")
+                    }
                 }
             }
 
@@ -158,36 +173,77 @@ fun SocialPostCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp),
+
                 verticalAlignment = Alignment.CenterVertically
-            )
-            {
-                IconButton(onClick = onUpvote) {
-                    Icon(
-                        painter = painterResource(
-                            id = R.drawable.arrow_shape_up
-                        ),
-                        contentDescription = "Up arrow",
-                        tint = if (userVote == 1) UpvoteGreen
-                        else LocalContentColor.current,
-                        modifier = Modifier.size(24.dp)
-                    )
+            ) {
+
+                if (showVoteActions) {
+
+                    IconButton(onClick = onUpvote) {
+
+                        Icon(
+                            painter = painterResource(
+                                id = R.drawable.arrow_shape_up
+                            ),
+
+                            contentDescription = "Up arrow",
+
+                            tint = if (userVote == 1)
+                                UpvoteGreen
+                            else
+                                LocalContentColor.current,
+
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
-                Text(text = "$score", fontWeight = FontWeight.Bold)
-                IconButton(onClick = onDownvote) {
-                    Icon(
-                        painter = painterResource(
-                            id = R.drawable.arrow_shape_up
-                        ),
-                        contentDescription = "Down arrow",
-                        tint = if (userVote == -1) DownvoteRed
-                        else LocalContentColor.current,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .rotate(180f)
-                    )
+
+                Text(
+                    text = if (showVoteActions)
+                        "$score"
+                    else
+                        "$score points",
+
+                    fontWeight = FontWeight.Bold
+                )
+
+                if (showVoteActions) {
+
+                    IconButton(onClick = onDownvote) {
+
+                        Icon(
+                            painter = painterResource(
+                                id = R.drawable.arrow_shape_up
+                            ),
+
+                            contentDescription = "Down arrow",
+
+                            tint = if (userVote == -1)
+                                DownvoteRed
+                            else
+                                LocalContentColor.current,
+
+                            modifier = Modifier
+                                .size(24.dp)
+                                .rotate(180f)
+                        )
+                    }
                 }
-                Button(onClick = onCommentsClick) {
-                    Text(text = "$commentCount comments")
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                if (showCommentsAction) {
+
+                    Button(onClick = onCommentsClick) {
+                        Text("$commentCount comments")
+                    }
+
+                } else {
+
+                    Text(
+                        text = "$commentCount comments",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }

@@ -44,7 +44,11 @@ class ViewPostViewModel(
                     uiState = uiState.copy(comments = comments, isLoading = false)
                 }
                 .onFailure {
-                    uiState = uiState.copy(isLoading = false, errorMessage = "Couldn't load comments")
+                    uiState = uiState.copy(
+                        comments = emptyList(),
+                        isLoading = false,
+                        errorMessage = "Couldn't load comments"
+                    )
                 }
         }
     }
@@ -53,10 +57,15 @@ class ViewPostViewModel(
         viewModelScope.launch {
             postRepository.getPost(postId)
                 .onSuccess { post ->
-                    uiState = uiState.copy(post = post)
+                    uiState = uiState.copy(
+                        post = post
+                    )
                 }
                 .onFailure {
-                    uiState = uiState.copy(errorMessage = "Couldn't load post")
+                    uiState = uiState.copy(
+                        post = null,
+                        errorMessage = "Couldn't load post"
+                    )
                 }
         }
     }
@@ -119,6 +128,8 @@ class ViewPostViewModel(
     }
 
     fun onSendClick() {
+        if (uiState.post == null) return
+
         if (uiState.isVoting || uiState.isLoading) return
 
         val content = uiState.commentText.trim()
@@ -147,4 +158,15 @@ class ViewPostViewModel(
         uiState = uiState.copy(errorMessage = null)
     }
 
+    fun refreshContent() {
+        if (uiState.isLoading || uiState.isVoting) return
+
+        uiState = uiState.copy(
+            replyingTo = null,
+            errorMessage = null
+        )
+
+        loadPost()
+        loadComments()
+    }
 }

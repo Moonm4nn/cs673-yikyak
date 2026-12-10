@@ -40,7 +40,11 @@ fun CommentRow(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             TextButton(onClick = onReplyClick) { Text("Reply") }
-            TextButton(onClick = onReportClick) { Text("Report") }
+            if (!comment.isMine) {
+                TextButton(onClick = onReportClick) {
+                    Text("Report")
+                }
+            }
         }
     }
 }
